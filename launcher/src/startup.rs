@@ -714,6 +714,11 @@ fn run_launcher() {
     // watches for the lock: the lock is the proof the claim is a live launcher.
     let mut _pending_claim: Option<std::fs::File> = None;
     if setup_window.is_none() {
+        if let Some(code) = horizon_launcher::offline::cli::from_env() {
+            std::process::exit(code);
+        }
+    }
+    if setup_window.is_none() {
         if let Some(code) = cli::run() {
             std::process::exit(code);
         }
