@@ -14,7 +14,8 @@ use horizon_platform::hooks::{self, Hooks};
 use horizon_platform::{mod_links, pack_browser, pages, settings};
 
 /// Every Horizon part in the game, in the order its hooks run.
-const PARTS: [&dyn Hooks; 7] = [
+const PARTS: [&dyn Hooks; 8] = [
+    &horizon_reconnect::HOOKS,
     // The anonymous "I'm playing" ping.
     &horizon_heartbeat::HOOKS,
     // Play with Friends: `friend:` addresses join through its tunnel.
@@ -31,18 +32,36 @@ const PARTS: [&dyn Hooks; 7] = [
     &horizon_perf_share::HOOKS,
 ];
 /// Their settings, in the player's settings files.
-const STORES: [&dyn settings::Store; 4] = [
+const STORES: [&dyn settings::Store; 5] = [
+    &horizon_reconnect::HOOKS,
     &horizon_discord::SETTING,
     &horizon_name_tag::SETTING,
     &horizon_pregen::SETTING,
     &mod_audio::SETTING,
 ];
 /// Their rows and pages in the options screens.
-const PAGES: [&dyn pages::Page; 4] = [
+const PAGES: [&dyn pages::Page; 5] = [
+    &horizon_reconnect::HOOKS,
     &horizon_discord::SECTION,
     &horizon_name_tag::SECTION,
     &horizon_pregen::SECTION,
     &mod_audio::SECTION,
+];
+
+/// Clients carry these without requiring a second download or a native rebuild.
+const CLIENT_MODS: [horizon_game::BuiltinMod; 2] = [
+    horizon_game::BuiltinMod {
+        built: horizon_inventory::BUILT,
+        manifest_toml: horizon_inventory::MANIFEST_TOML,
+        entry: horizon_inventory::entry,
+        legacy_preferences: horizon_inventory::settings::legacy_preferences,
+    },
+    horizon_game::BuiltinMod {
+        built: horizon_reconnect::BUILT,
+        manifest_toml: horizon_reconnect::MANIFEST_TOML,
+        entry: horizon_reconnect::entry,
+        legacy_preferences: |_, _, _| {},
+    },
 ];
 
 /// The product chooses the built-in Mods screen entries' outside links.
@@ -70,12 +89,9 @@ pub fn register() {
     horizon_game::set_icon_png(horizon_theme::ICON_PNG);
     horizon_game::set_launcher_download(horizon_addresses::LAUNCHER_DOWNLOAD);
     horizon_game::give_menu_look();
-    horizon_game::register_builtin_mod(horizon_game::BuiltinMod {
-        built: horizon_inventory::BUILT,
-        manifest_toml: horizon_inventory::MANIFEST_TOML,
-        entry: horizon_inventory::entry,
-        legacy_preferences: horizon_inventory::settings::legacy_preferences,
-    });
+    for builtin in CLIENT_MODS {
+        horizon_game::register_builtin_mod(builtin);
+    }
     let late = PARTS.into_iter().map(hooks::register);
     let late = late.chain(STORES.into_iter().map(settings::register));
     let late = late.chain(MOD_LINKS.iter().map(mod_links::register));
@@ -87,5 +103,54 @@ pub fn register() {
             // The executable registered after starting the game: a bug, not a player's problem.
             log::warn!("Horizon: an in-game part did not register: {e}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use horizon_mod_package::{Manifest, mod_list::ModList, runtime::Runtime};
+    use mod_api::__private::game::Fields;
+
+    #[test]
+    fn bundled_viewers_need_an_opt_in_and_keep_explicit_disables() {
+        let mut runtime = Runtime::default();
+        let mut entries = Vec::new();
+        for builtin in CLIENT_MODS {
+            let manifest = Manifest::parse(builtin.manifest_toml).unwrap();
+            let entry = (builtin.entry)();
+            assert_eq!(entry.fields().id, manifest.id);
+            assert_eq!(builtin.built.id, manifest.id);
+            assert_eq!(builtin.built.version, manifest.version);
+            assert_eq!(manifest.side, mod_api::Side::Client);
+            assert!(manifest.builtin);
+            runtime.push_builtin(builtin.built, manifest);
+            entries.push(entry);
+        }
+        assert_eq!(runtime.packages().len(), CLIENT_MODS.len());
+        let disabled = ModList::default().effective_disabled(&runtime);
+        assert_eq!(
+            disabled.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["horizon_inventory"]
+        );
+        let chosen = ModList::parse("mod.horizon_inventory:true\nmod.horizon_reconnect:false\n");
+        let off = chosen.effective_disabled(&runtime);
+        assert!(!off.contains("horizon_inventory"));
+        assert!(off.contains("horizon_reconnect"));
+        mod_api::testing::with_mods(entries.into(), || {
+            assert!(mod_api::__private::set_mod_enabled(
+                "horizon_reconnect",
+                false
+            ));
+            let mut rows = vec![];
+            pages::Page::rows(&horizon_reconnect::HOOKS, &mut rows);
+            assert!(rows.is_empty());
+            assert!(mod_api::__private::set_mod_enabled(
+                "horizon_reconnect",
+                true
+            ));
+            pages::Page::rows(&horizon_reconnect::HOOKS, &mut rows);
+            assert_eq!(rows.len(), 1);
+        });
     }
 }

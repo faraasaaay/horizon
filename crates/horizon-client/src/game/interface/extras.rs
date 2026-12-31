@@ -2,9 +2,6 @@
 //! (`native_minimap`: its tiles, image and HUD) and zoom (`native_zoom`) on the camera; clicks
 //! and frame times for mods (`native_clicks`, `native_frame_rate`).
 //! Each hook does nothing while its extra is off and no mod uses it.
-#[path = "extras/reconnect.rs"]
-mod reconnect;
-
 use super::{Dim, Game, Screen, play_input::mouse_hold_index};
 use horizon_client::{
     extras::{Corner, Cps, FpsCounter, fov_target},
@@ -76,7 +73,6 @@ impl Game<'_> {
         if !playing {
             self.extras.mouse = [false; 2];
         }
-        self.sync_reconnect_setting();
         self.update_minimap();
         // For mods (`render.frame-stats`, `native_frame_rate`).
         let now = self.extras_now();

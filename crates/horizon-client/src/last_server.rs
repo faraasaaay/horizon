@@ -5,21 +5,8 @@
 use crate::{multiplayer, net, title};
 use horizon_hooks::{Ended, Reconnect, Server, engine};
 
-/// Why the last connection ended, coarse enough for a mod to decide whether a
-/// reconnect is sensible. The reason text carries the detail.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DisconnectKind {
-    /// The player left on purpose.
-    UserQuit,
-    /// The server removed the player: a kick, a ban, or a whitelist refusal.
-    Kicked,
-    /// The server closed, is restarting, or the attempt timed out: retryable.
-    ServerClosed,
-    /// The connection itself failed.
-    NetworkError,
-    /// Anything else.
-    Other,
-}
+pub use horizon_hooks::disconnect::DisconnectKind;
+use horizon_hooks::disconnect::classify;
 
 /// The last disconnect as the mod API reads it: the reason as shown to the
 /// player, the server address, and the coarse kind.
@@ -31,31 +18,6 @@ pub struct LastDisconnect {
     pub address: Option<String>,
     /// The coarse kind.
     pub kind: DisconnectKind,
-}
-
-/// Classify a disconnect from its reason, translation key, and origin. Keys
-/// decide when known; the key and text lists are shared with `reconnect`.
-fn classify(reason: &str, key: Option<&str>, from_server: bool) -> DisconnectKind {
-    use crate::reconnect::{NEVER_KEYS, NEVER_WORDS, RETRY_KEYS, RETRY_WORDS};
-    if key.is_some_and(|k| {
-        k == "disconnect.loginFailedInfo" || NEVER_KEYS.iter().any(|base| k.starts_with(base))
-    }) {
-        return DisconnectKind::Kicked;
-    }
-    if key.is_some_and(|k| RETRY_KEYS.iter().any(|base| k.starts_with(base))) {
-        return DisconnectKind::ServerClosed;
-    }
-    let r = reason.to_lowercase();
-    if NEVER_WORDS.iter().any(|w| r.contains(w)) {
-        return DisconnectKind::Kicked;
-    }
-    if RETRY_WORDS.iter().any(|w| r.contains(w)) {
-        return DisconnectKind::ServerClosed;
-    }
-    if !from_server {
-        return DisconnectKind::NetworkError;
-    }
-    DisconnectKind::Other
 }
 
 /// What the window knows of its last server. Forgotten when the player leaves it, or when a

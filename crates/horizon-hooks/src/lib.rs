@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actions;
+pub mod disconnect;
 pub mod glyphs;
 pub mod hud;
 pub mod input;
