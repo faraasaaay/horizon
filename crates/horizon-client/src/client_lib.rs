@@ -50,7 +50,7 @@ pub use horizon_client_render::{
     fast_hash, fluid_models, fluid_render, fog, font, gfx, ghost_blocks, graphics, graphics_style,
     hdr_calibration, hud, hud_kit, hud_layout, hud_overlays, inventory_effects, java_text,
     jigsaw_block, json_folder, level_loading, light, lod, logging, mark_sprite, menu_blur,
-    menu_style, mesher, minimap, mipmap, mod_browser, mod_chunk_tickets, mod_list, mod_pipelines,
+    menu_style, mesher, mipmap, mod_browser, mod_chunk_tickets, mod_list, mod_pipelines,
     model_library, models, monitor, native_emissive, options_file, options_fixes, overlay,
     pack_browser, pack_hooks, pack_palette, pack_screen, packs, pad_cursor, pad_glyph, par,
     particles, poi_sections, polytone_post, post_chain, potent_sulfur, preedit, providers, pvp,

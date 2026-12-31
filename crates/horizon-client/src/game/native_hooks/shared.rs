@@ -790,22 +790,6 @@ impl Game<'_> {
         self.native_shader_params(partial, &mut params);
         finite_params(params)
     }
-    /// The minimap a native mod shows.
-    pub(super) fn native_minimap_now(&self) -> Option<mod_api::Minimap> {
-        let mut minimap = None;
-        self.native_minimap(&mut minimap);
-        minimap.map(|m| mod_api::Minimap {
-            size: finite(m.size, 16.0, 256.0),
-            blocks_per_pixel: finite(m.blocks_per_pixel, 0.5, 4.0),
-            ..m
-        })
-    }
-    /// Markers native mods put on the minimap this frame.
-    pub(super) fn native_minimap_markers_now(&self) -> Vec<mod_api::MinimapMarker> {
-        let mut markers = Vec::new();
-        self.native_minimap_markers(&mut markers);
-        markers
-    }
 }
 
 /// `ContainerOpenersCounter.CHECK_TICK_DELAY` for mod containers.

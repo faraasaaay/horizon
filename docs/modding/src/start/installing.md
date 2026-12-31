@@ -70,5 +70,5 @@ published game, SDK and launcher and passing staging and install canaries. Check
 The original [Minimap](https://github.com/horizon-rust/horizon-mods/tree/main/native/minimap) and
 [Recipes](https://github.com/horizon-rust/horizon-mods/tree/main/native/recipes) are legacy projects, archived from
 the current catalogue; their old install instructions no longer work. Their SDK ports are tracked in
-[horizon-mods#1214](https://github.com/horizon-rust/horizon-mods/issues/1214). Other map mods and the game's
-minimap drawing hooks remain available.
+[horizon-mods#1214](https://github.com/horizon-rust/horizon-mods/issues/1214). Other map mods remain
+available; each draws its own map, as the game has no minimap drawing hooks.

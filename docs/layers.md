@@ -475,7 +475,7 @@ pub trait Canvas {
     fn text_width(&self, text: &str) -> f32;
     fn text(&mut self, x: f32, y: f32, text: &str, argb: u32, shadow: bool);
     fn fill(&mut self, x: f32, y: f32, w: f32, h: f32, argb: u32);
-    /// A box of `w` × `h` in `corner`, stacked with the minimap, PvP widgets and mods' boxes;
+    /// A box of `w` × `h` in `corner`, stacked with the PvP widgets and mods' boxes;
     /// `None` while the debug screen covers that corner.
     fn place(&mut self, corner: Corner, w: f32, h: f32) -> Option<(f32, f32)>;
 }

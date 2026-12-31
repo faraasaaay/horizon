@@ -2290,7 +2290,7 @@ struct Game<'a> {
     pending_bench: Option<control::PendingBench>,
     /// Recent frame times for the performance overlay.
     frame_graph: horizon_client::perf_overlay::FrameGraph,
-    /// Horizon's extras (minimap, auto-reconnect; mods' counters): `game/interface/extras.rs`.
+    /// Horizon's extras (auto-reconnect; mods' counters): `game/interface/extras.rs`.
     extras: extras::ExtrasState,
     /// The PvP & HUD options' state (`game/entities/pvp.rs`).
     pvp: pvp::PvpState,

@@ -352,7 +352,7 @@ impl Game<'_> {
     pub(in crate::game) fn pvp_effects_shown(&self) -> bool {
         self.effect_icons_hidden()
     }
-    /// The HUD widgets that are on, after the minimap and before mods' boxes. Each rebuilds its
+    /// The HUD widgets that are on, before mods' boxes. Each rebuilds its
     /// lines only when what it shows changed.
     pub(in crate::game) fn draw_pvp_hud(&mut self, batch: &mut HudBatch, corners: &mut Corners) {
         let hud = self.pvp_options().hud;

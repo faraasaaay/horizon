@@ -299,8 +299,6 @@ pub fn map_slot_sprite(slot: usize) -> Option<&'static str> {
         std::sync::LazyLock::new(|| (0..MAP_SLOTS).map(|i| format!("horizon/map{i}")).collect());
     NAMES.get(slot).map(String::as_str)
 }
-/// The atlas slot the minimap extra draws into.
-pub const MINIMAP_SPRITE: &str = "horizon/minimap";
 /// A mod's own image (`mod_image`), drawn with `native_sprite`; big
 /// enough for a world map's 1024 blocks at a block a pixel.
 pub const MOD_IMAGE_SPRITE: &str = "horizon/modimage";

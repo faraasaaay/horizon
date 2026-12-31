@@ -3644,3 +3644,34 @@ horizon_client::game::state_digest::tape_write_report  kind=fn  cfg=feature = "s
 horizon_client::game::state_digest::tick0_unserved  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::uuid_string  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::vec3  kind=fn  cfg=feature = "state-digest"  #32291
+# The engine no longer draws a minimap.
+horizon_client_lib::extras_hud::MinimapLook  #32407
+horizon_client::game::extras::ExtrasState::minimap  #32407
+horizon_client::game::extras::ExtrasState::minimap_dim  #32407
+horizon_client::game::extras::Game<'_>::minimap_shown  #32407
+horizon_client::game::extras::Game<'_>::minimap_wanted  #32407
+horizon_client::game::extras::Game<'_>::update_minimap  #32407
+horizon_client::game::extras::MINIMAP_BUDGET  #32407
+horizon_client::game::native_hooks::Game<'_>::native_minimap_markers_now  #32407
+horizon_client::game::native_hooks::Game<'_>::native_minimap_now  #32407
+horizon_client::game::native_hooks::base::Game<'_>::native_minimap  #32407
+horizon_client::game::native_hooks::minimap_markers  #32407
+horizon_client::game::native_hooks::minimap_markers::Game<'_>::native_minimap_markers  #32407
+horizon_client_lib::extras_hud::Canvas<'_>::atlas  #32407
+horizon_client_lib::extras_hud::Canvas<'_>::batch  #32407
+horizon_client_lib::extras_hud::Canvas<'_>::corners  #32407
+horizon_client_lib::extras_hud::Canvas<'_>::shown  #32407
+horizon_client_lib::extras_hud::MinimapLook::arrow  #32407
+horizon_client_lib::extras_hud::MinimapLook::corner  #32407
+horizon_client_lib::extras_hud::MinimapLook::image  #32407
+horizon_client_lib::extras_hud::MinimapLook::north  #32407
+horizon_client_lib::extras_hud::MinimapLook::size  #32407
+horizon_client_lib::extras_hud::draw_minimap  #32407
+horizon_client_lib::extras_hud::draw_minimap_markers  #32407
+horizon_client_lib::extras_hud::marker_label  #32407
+horizon_client_render::minimap::Layer  #32407
+horizon_client_render::minimap::Minimap  #32407
+horizon_client_render::minimap::Palette  #32407
+horizon_client_render::minimap::PlacedMarker  #32407
+horizon_client_render::minimap::Tile  #32407
+horizon_client_render::minimap::View  #32407

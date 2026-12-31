@@ -85,6 +85,7 @@ B_STRUCT = ("game::B", "struct", "02", {})
 
 class CompareTests(unittest.TestCase):
     def run_compare(self, base_files=None, head_files=None, listed=None, **kwargs):
+        kwargs.setdefault("retired", {})  # not this checkout's own list
         return Snapshots(self).run(base_files, head_files, listed=listed or {}, **kwargs)
 
     def test_same_output_passes(self):

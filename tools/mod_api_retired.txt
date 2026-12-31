@@ -1,3 +1,27 @@
 # Published mod API that has been removed (docs/design/mod-api/lifecycle.md#retiring-published-api). Each line is
 # `item <surface id>` or `call <call key>`, then `#<issue or PR>`, then what replaces it, two spaces apart. CI
 # refuses any other removal, and a line whose entry still exists. A retired call key is never used for another call.
+item hook:minimap  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item hook:minimap_markers  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item method:Hooks::minimap  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item method:Hooks::minimap_markers  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:Minimap  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+call Hooks::minimap  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+call Hooks::minimap_markers  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item handle:MinimapMarker::new  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item hook:minimap_markers.markers  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:Minimap.blocks_per_pixel  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:Minimap.corner  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:Minimap.rotate  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:Minimap.round  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:Minimap.size  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapEvent  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker.at  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker.clamp_to_edge  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker.dimension  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker.label  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker.rgb  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarker.sprite  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarkersEvent  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads
+item type:MinimapMarkersEvent.markers  #32407  a map mod draws its own map from the HUD hooks, dynamic textures and column reads

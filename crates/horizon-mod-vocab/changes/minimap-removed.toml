@@ -1,0 +1,5 @@
+ids = ["hook:minimap", "hook:minimap_markers", "method:Hooks::minimap", "method:Hooks::minimap_markers", "type:Minimap", "type:MinimapMarker", "type:MinimapEvent", "type:MinimapMarkersEvent", "handle:MinimapMarker::new"]
+why = "The minimap is one mod's feature (#32407): a proposal to move its hooks and drawing out of the game. A map mod can draw its own map with the general HUD, dynamic texture and column read API."
+migrate = "Draw the map in the mod: read columns, write it to a dynamic texture and draw it from a HUD hook, as horizon-rust/horizon-mods#4655 does. Markers from other mods go through a payload or service the map mod declares."
+breaks_published = "Published SDKs have the minimap and minimap_markers hooks, Minimap and MinimapMarker; a mod that names one no longer compiles."
+refuses_wasm = "A wasm mod that implements either hook is refused, and so is one without a uses.json that imports them. Mods that only carry the calls from their SDK still load."

@@ -89,7 +89,7 @@ A mod that replaces the F3+B renderer draws its own. Code: `Gizmos::show_hitboxe
 
 ## HUD widgets (each default off)
 
-Boxes in the screen corners, placed like the minimap and mods' boxes (`extras_hud::Corners`), each in a corner of
+Boxes in the screen corners, placed like mods' boxes (`extras_hud::Corners`), each in a corner of
 its own, with an optional dark background (on by default). F3's debug screen takes the top corners as it does from
 mods' boxes. Code: `crates/horizon-pvp-hud/src/pvp_hud.rs` (lines, cache, layout) and `game/entities/pvp.rs`.
 

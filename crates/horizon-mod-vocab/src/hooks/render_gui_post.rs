@@ -1,7 +1,7 @@
 //! The `render_gui_post` hooks and helpers: declarations the mod API generator reads (see `hooks/mod.rs`).
 
 pub trait Hooks {
-    /// The HUD (not drawn under F1), after the HUD and minimap (NeoForge's
+    /// The HUD (not drawn under F1), after the HUD (NeoForge's
     /// `RenderGuiEvent.Post`): place a box with `corners.place` (boxes stack
     /// away from their edge) and draw it with `native_fill` and `native_text`.
     /// Skip a corner `host.native_corner_shown` says F3 takes, or check

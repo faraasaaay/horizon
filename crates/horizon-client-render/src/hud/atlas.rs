@@ -676,8 +676,7 @@ impl HudAtlas {
         ));
         Ok(atlas)
     }
-    /// Empty slots written at run time: map textures (game/blocks/maps/mod.rs), the
-    /// minimap, a native mod's own image, downloaded skins, world and pack
+    /// Empty slots written at run time: map textures (game/blocks/maps/mod.rs), a native mod's own image, downloaded skins, world and pack
     /// icons and the on-screen keyboard's text. Their pixels are already zero
     /// in the destination atlas, so keep the source buffers empty and avoid
     /// duplicating the atlas-sized allocation during packing.
@@ -686,13 +685,6 @@ impl HudAtlas {
             let name = map_slot_sprite(i).unwrap_or_default();
             images.push((name.into(), 128, 128, Vec::new()));
         }
-        // The minimap extra's image (game/interface/extras.rs).
-        images.push((
-            MINIMAP_SPRITE.into(),
-            crate::minimap::SIZE as u32,
-            crate::minimap::SIZE as u32,
-            Vec::new(),
-        ));
         // A mod's own image (`mod_image`), only when a client mod is loaded.
         if mod_image {
             images.push((
