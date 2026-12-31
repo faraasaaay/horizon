@@ -1,41 +1,40 @@
 # Chunk loading on the GPU
 
 **GPU Chunk Loading** (Performance, "Chunk loading"; `gpuChunkLoading` in `horizon-graphics.txt`; off by default)
-makes new terrain, lights new columns, meshes sections and compresses saved chunks in compute shaders. The results are
-the CPU's: every block, biome, heightmap, light level and quad. Saved chunks hold the same data in other bytes: any
-zlib reader opens them, and the files are about 2% bigger. It applies from the next world load.
+makes new terrain and lights new columns in compute shaders, and compresses the chunks `/pregen` saves there. The results
+are the CPU's: every block, biome, heightmap and light level. Chunks compressed on the GPU hold the same data in other
+bytes: any zlib reader opens them, and the files are about 2% bigger. It applies from the next world load.
 
 | Step | Where | Falls back to the CPU |
 | --- | --- | --- |
 | Terrain: density, aquifers, ore veins, carvers, biomes, surface rules, heightmaps | `horizon-gpu-terrain` | mods' dimensions, changed worldgen the shaders don't know, chunks next to ones from before 1.18 |
 | Structures and features (ores, trees, ...): decoration | CPU | always there |
 | Light of whole new columns | `horizon-client-render/src/streaming/gpu_light.rs` | light changes in loaded chunks, columns of more than 24 sections, blocks with a dampening other than 0, 1 and 15 |
-| Saving: zlib of chunk records, in batches of up to 128 | `horizon-gpu-deflate`, fed by `horizon-client/src/save/batched.rs` | dedicated servers, other `region-file-compression` values, batches of fewer than 8 chunks, entities and points of interest, while the shaders compile |
-| Meshes | `horizon-client-render/src/streaming/gpu_mesh.rs` | settings other than the defaults for smooth light, biome blend, leaves and ice; shader packs, connected textures, Better Grass; mods that change how blocks look; far terrain and Simple Distant Chunks; columns of more than 24 sections; fewer than 256 sections a second, such as blocks that change |
+| `/pregen`'s saves: zlib of chunk records, in batches of up to 128 | `horizon-gpu-deflate`, fed by `horizon-client/src/save/batched.rs` | dedicated servers, saves while no `/pregen` runs, other `region-file-compression` values, batches of fewer than 8 chunks, entities and points of interest, while the shaders compile |
 
 The Overworld, the Nether and the End each have their own shaders, opened when the level first loads.
 
-In single player the server's level makes and lights the chunks, and the client's meshes them.
+In single player the server's level makes and lights the chunks. The client's level meshes them, on the CPU.
 
 The shaders write and read sections in the layouts the CPU stores them in (palette and packed indices, block biomes),
-so a worker only copies words. A light or mesh job that finds every batch in use waits for one, rather than go to the CPU.
-
-What can be seen through a section that is not drawn yet is found on the CPU. The mesher's program writes meshes in
-the renderer's 12-byte layout. A 32 MB pool in host memory lets finished meshes wait for upload while the next
-batch runs. When the pool is full, workers copy the meshes from the batch buffer. In both cases the CPU uploads
-the bytes through the renderer's staging buffers after the compute fence completes.
+so a worker only copies words. A light job that finds every batch in use waits for one, rather than go to the CPU.
 
 Terrain is made in tiles, two at a time: a tile's passes wait for each other, so one alone leaves the GPU partly idle.
 The second has buffers and a queue of its own (`Kit::twin`). Without memory for it, tiles are made one at a time.
 
 ## Saving
 
-With the setting on, an encoder thread in front of the region writer makes the chunks' NBT on the save pool and sends it
+While `/pregen` runs with the setting on, an encoder thread in front of the region writer makes the chunks' NBT on the save pool and sends it
 to the deflate thread in batches. The shaders find the matches and count the symbols, the CPU makes each stream's Huffman
 codes, and the shaders write the bits. The writer still gets every save in the order it was made, and compresses on the CPU
-whatever came back without a result. The levels of a world share one deflater.
+whatever came back without a result. The levels of a world share one deflater. When the task pauses or ends, the thread
+finishes what is queued, and later saves go straight to the writer.
 
-Up to 4,096 chunk writes may be under way (512 without batches) before the server waits for them.
+Flying and teleporting save chunks too, but far fewer than the CPU can compress. The deflater's bursts then only took GPU
+time from the frames: with it, flights had 3% fewer frames a second than with the setting off, and a 17% lower 1% low at rest ([below](#each-stage-by-itself)).
+
+Up to 4,096 chunk writes may be under way (512 without batches) before the server waits for them. A new region file's
+name reaches the disk with the world's next flush, unless `sync-chunk-writes` is on; see [Long runs](#long-runs).
 
 ## What it needs
 
@@ -55,11 +54,11 @@ The deflater takes about 140 MB of video memory and the second terrain tile 140 
 - **The shaders are exact.** `tools/gpu_shaders.py` forbids contraction in every float operation and fixes the rounding.
   Java's `Math` is done in integers or `f64` where `f32` would differ.
 - **A device proves itself.** Until a program has made enough results on this device and driver (512 chunks, 512
-  columns, 4096 sections), the CPU makes them too, they are compared, and the CPU's are used. The CPU always fills its own biome
+  columns), the CPU makes them too, they are compared, and the CPU's are used. The CPU always fills its own biome
   cache so a rejected GPU result cannot affect a later comparison.
 - **Changed data proves itself again.** The proof belongs to the finished shaders, with the level's numbers and tables in
   them. A data pack that changes a single number of the terrain starts a proof of its own.
-- **Proven programs are still sampled.** One chunk of every 16x16 square is compared for terrain, light and meshes, at
+- **Proven programs are still sampled.** One chunk of every 16x16 square is compared for terrain and light, at
   another place in each square, and one more in every terrain tile. The place depends only on the chunk's position.
 - **A mismatch disables the program.** Even a comparison that finishes after a world closes records a separate
   `.refused` file for that program and driver. Another worker finishing its checks cannot clear it. Three starts
@@ -76,8 +75,7 @@ The deflater takes about 140 MB of video memory and the second terrain tile 140 
 
 The `.spv` files beside the shaders hold no game data. `horizon_gpu_compute::spirv::Module` fills in constants,
 tables and the bodies of stub functions when a level opens: `horizon-gpu-terrain/src/density.rs` writes the density
-functions of the live generator as SPIR-V, `rules.rs` its surface rules, and
-`horizon-client-render/src/mesher/gpu_tables.rs` the models. A data pack that changes noise or rules is then either done
+functions of the live generator as SPIR-V, and `rules.rs` its surface rules. A data pack that changes noise or rules is then either done
 right or refused, never guessed.
 
 After a change to a shader:
@@ -116,49 +114,36 @@ last ones are still on their way to the disk then, so also count until the last 
 
 ### Current figures
 
-2026-12-31, Ryzen 5 5600X, RTX 4060, Linux, `fast` profile, 60 FPS cap. "Before" is this branch with main merged
-(`f87f62e8127`), "after" is `ded193f6561`. Medians of five alternating runs of 40,401 Overworld chunks, with the lowest
-and highest in brackets. The later fixes and merges changed nothing here: `e253a78737f` made 5,604 and saved 5,094
-[5,092–5,162] in three runs, 2,065 and 2,015 with the setting off. No run left work to the CPU.
-"Saved" is when the system had the bytes, not when the disk did.
+This version is being measured again; the figures follow here.
 
-| | Off | On, before | On, after |
-| --- | ---: | ---: | ---: |
-| Made, chunks/s | 2,050 | 4,769 | **5,639** |
-| Saved, chunks/s | 1,995 [1,985–2,015] | 4,109 [4,067–4,109] | **5,094** [5,031–5,298] |
-| CPU seconds, whole game | 197.5 | 65.3 | 62.9 |
-| CPU milliseconds a chunk | 4.89 | 1.62 | 1.56 |
-| Last write after the last chunk | 0.45 s | 1.31 s | 0.63 s |
-| GPU busy | 20% (idle clock) | 66% | 76% |
-| Peak RAM | 963 MB | 2,291 MB | 2,230 MB |
-| Peak video memory over the idle desktop | 242 MB | 863 MB | 831 MB |
+### Each stage by itself
 
-With the setting on, saving is 24% faster than before and 2.6 times as fast as with it off. The setting off did not
-change (1,985 saved before, 1,995 after).
+`HORIZON_GPU_STAGES` picks the stages, for measuring: `terrain`, `light` and `saves`, with commas between.
+2026-12-31, Ryzen 5 5600X, RTX 4060, Linux, `fast` profile, before the last fixes to saving. Render distance 32,
+medians of three; "saves" here compressed every save on the GPU, not only `/pregen`'s, which is why it no longer does.
 
-A run four times as large (`/pregen start 3200`, 160,801 chunks) varies far more. The slow runs used no
-more CPU, only waited more; what for is not known. All runs, none left out: 5,062 saved after [3,950–5,814, 11 runs], 4,068 before [3,474–4,846, 8 runs], 1,995 with the
-setting off (one run).
+| | Off | Terrain | Terrain, light | Terrain, saves |
+| --- | ---: | ---: | ---: | ---: |
+| Teleport to new terrain, two places | 3.81 / 5.37 s | 2.15 / 2.52 s | 1.82 / 2.42 s | 2.02 / 2.53 s |
+| Flying: average / 1% low FPS | 780 / 257 | 803 / 291 | 788 / 286 | 753 / 252 |
+| At rest: average / 1% low FPS | 1,039 / 562 | 1,039 / 580 | 1,030 / 549 | 1,017 / 468 |
+| Peak video memory over idle | 529 MB | 788 MB | 826 MB | 973 MB |
+| New world, first launch, until the whole view is drawn | 7.13 s | 7.33 s | 7.31 s | not measured |
+| New world, shaders compiled | 5.12 s | 4.58 s | 4.67 s | not measured |
 
-Teleports to fresh terrain, two places, until the view is loaded, medians of three; new world until the whole view is
-drawn at render distance 32, medians of three:
+`/pregen` over 40,401 chunks, saved chunks a second, medians of two to six runs: 1,869 off, 3,985 with terrain, 4,450 with terrain and
+light, 4,472 with terrain and saves, 4,843 with all three.
 
-| | Off | On |
-| --- | ---: | ---: |
-| Render distance 32 | 3.67 / 5.30 s | 1.41 / 1.79 s |
-| Render distance 64 | 15.47 / 18.71 s | 5.23 / 5.73 s |
-| New world, shaders compiled | 5.14 s | 3.75 s |
-| New world, first launch with the setting | 7.11 s | 7.41 s |
-| Peak RAM, render distance 32 / 64 | 1,213 / 1,913 MB | 2,159 / 3,630 MB |
-| Peak video memory over idle, 32 / 64 | 512 / 1,086 MB | 1,137 / 1,703 MB |
+`VmRSS` counts the driver's host-visible memory twice, as file and as shared pages. Counted once (`RssAnon` + `RssFile`),
+terrain takes 216 MB more RAM than the setting off at render distance 32, and all three stages 368 MB.
 
-Frame times without a cap, render distance 32, 20 s of flight at 40 blocks a second over new terrain, then at rest:
+### Long runs
 
-| | Off | On |
-| --- | ---: | ---: |
-| Flying: average / 1% low FPS | 786 / 230 | 729 / 252 |
-| Flying: longest frame | 8.7 ms | 8.2 ms |
-| At rest: average / 1% low FPS | 1,039 / 527 | 1,042 / 462 |
+Runs of 160,801 chunks used to vary from 3,950 to 5,814 saved chunks a second. The slow ones used no more CPU: the region writer
+stood still in the kernel (`jbd2_log_wait_commit`). The first chunk of a new region file synced the region folder, which on
+ext4 commits the journal and first writes out everything the system still holds back. In one run that was 4.5 s, 1.8 s of it in
+one piece, and the server waits too once 4,096 writes are under way. With the world in RAM the waits were gone. A new file's folder now waits for the world's next
+flush, unless `sync-chunk-writes` is on. Paired runs with and without this are being measured.
 
 ### What each change did
 
@@ -168,13 +153,6 @@ Frame times without a cap, render distance 32, 20 s of flight at 40 blocks a sec
 | Count a section's palette slots many at a time | saved 4,969 → 5,027, CPU 67.2 → 64.0 s |
 | Keep each block state's encoded palette entry | save pool 10% less CPU in every round; no change in the rate |
 | Give an idle program's memory back a buffer at a time | no frame over 20 ms after a flight; before, one of 28–38 ms in each of six games |
-
-### Older figures
-
-The setup differed, so don't compare these with the tables above. 2026-12-28, release profile, `73f5be97c7c`, medians of
-10: 5,663 made and 5,317 saved, 64 CPU seconds. `fast` profile, `45a49e33a29`, medians of three: 5,377 made and 5,004 saved
-with the setting on, 1,827 and 1,800 off. Both are from before every compressed stream was verified and before finished
-meshes were uploaded through the CPU.
 
 ## What limits it
 
@@ -201,8 +179,7 @@ Tried in the real game and left out:
    doing less per feature. Keep the order of random draws and writes, including across chunk boundaries.
 2. **The end of a run.** About 2,700 chunks are still to be saved when the last one is made, which takes half a second.
    It is a fixed cost, so it matters for a teleport's saves more than for a long pregeneration.
-3. **Memory.** The setting costs about 1 GB of RAM at render distance 32. Find out what holds it.
+3. **Memory.** Terrain takes 216 of the 368 MB of extra RAM at render distance 32. What else holds it is not split up yet.
 4. **Other GPUs.** Everything here is from one RTX 4060 on Linux.
-5. **Direct mesh copies.** Revisit transfers between Vulkan devices with explicit queue ownership transfers in
-   both directions and synchronization before reusing each range. Check the renderer's readbacks on multiple
-   drivers and measure frame times while moving through new terrain.
+5. **Meshing on the GPU.** It worked and made teleports faster still (1.58 / 1.84 s against 1.92 / 2.25 s), but cost about 200 MB of RAM and
+   240 MB of video memory, so it is not part of this.
