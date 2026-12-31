@@ -577,7 +577,6 @@ fn execute(command: Cmd, as_json: bool) -> Result<i32, String> {
         }
         Cmd::Servers { action } => system::servers(action.unwrap_or(ServersCmd::List), as_json)?,
         Cmd::Rust { action } => system::rust(action.unwrap_or(RustCmd::Status), as_json)?,
-        Cmd::Java { action } => system::java(action.unwrap_or(JavaCmd::List), as_json)?,
         Cmd::Mcp => unreachable!(),
     }
     Ok(0)

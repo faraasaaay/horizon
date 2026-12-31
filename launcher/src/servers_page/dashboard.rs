@@ -1,7 +1,6 @@
 use super::*;
 
 impl Launcher {
-
     // ----- The page -------------------------------------------------------------------------
 
     pub(crate) fn servers_page(&mut self, cx: &mut Context<Self>) -> Div {
@@ -74,7 +73,12 @@ impl Launcher {
         });
     }
 
-    fn players_tab(&mut self, dir: &Path, status: &Status, cx: &mut Context<Self>) -> Div {
+    pub(super) fn players_tab(
+        &mut self,
+        dir: &Path,
+        status: &Status,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let t = self.theme;
         // The glass look draws no rules between rows, as the mockup.
         let running = status.running();

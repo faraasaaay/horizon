@@ -13,8 +13,7 @@ mod view;
 use super::line_edit::{self, Key, LineEdit};
 use super::*;
 use horizon_launcher::browser::{
-    self, horizon, installed, java, java_instance, Kind as PackKind, Project, Query, SourceId,
-    Support,
+    self, horizon, installed, java, Kind as PackKind, Project, Query, SourceId, Support,
 };
 use horizon_launcher::modpacks;
 use horizon_launcher::native_status;
@@ -77,6 +76,7 @@ pub(super) enum Checking {
 
 pub(super) enum InstallRequest {
     Browse(Box<Project>),
+    Earlier(Box<Project>, Box<horizon::fit::Offer>),
     /// A companion package reached from its primary's page: installed as its
     /// own kind, whatever tab is open.
     Companion(Box<Project>),
@@ -86,15 +86,19 @@ pub(super) enum InstallRequest {
 impl InstallRequest {
     pub(super) fn item(&self) -> (SourceId, &str) {
         match self {
-            Self::Browse(p) | Self::Companion(p) => (p.source, &p.id),
+            Self::Browse(p) | Self::Earlier(p, _) | Self::Companion(p) => (p.source, &p.id),
             Self::Installed(source, id) => (*source, id),
         }
     }
 
     pub(super) fn display_name(&self) -> &str {
         match self {
-            Self::Browse(p) | Self::Companion(p) if !p.title.trim().is_empty() => p.title.trim(),
-            Self::Browse(p) | Self::Companion(p) => &p.id,
+            Self::Browse(p) | Self::Earlier(p, _) | Self::Companion(p)
+                if !p.title.trim().is_empty() =>
+            {
+                p.title.trim()
+            }
+            Self::Browse(p) | Self::Earlier(p, _) | Self::Companion(p) => &p.id,
             Self::Installed(_, id) => id,
         }
     }
@@ -378,7 +382,7 @@ impl Mods {
             }
             // A provider opened from a modpack page is still a mod. Only the
             // currently open project can install across the tab boundary.
-            InstallRequest::Browse(p)
+            InstallRequest::Browse(p) | InstallRequest::Earlier(p, _)
                 if self.source() == SourceId::Horizon
                     && p.source == SourceId::Horizon
                     && p.kind == PackKind::Mod
@@ -455,7 +459,10 @@ impl Mods {
             about.refresh_language();
         }
         self.results_list.reset();
-        if let Some(open) = &self.browse.open {
+        if let Some(open) = &mut self.browse.open {
+            if let Some(Some(about)) = &mut open.about {
+                about.refresh_language();
+            }
             open.version_list.reset();
         }
     }
@@ -620,17 +627,27 @@ impl Mods {
         self.source() == SourceId::Modrinth && self.kind != PackKind::Shader
     }
 
+    fn about_result(&self, p: &Project) -> Option<&Option<horizon::fit::About>> {
+        if p.source != SourceId::Horizon {
+            return None;
+        }
+        self.browse
+            .open
+            .as_ref()
+            .filter(|open| open.project.source == p.source && open.project.id == p.id)
+            .and_then(|open| open.about.as_ref())
+            .or_else(|| self.about.get(&p.id))
+    }
+
     pub(super) fn about(&self, p: &Project) -> Option<&horizon::fit::About> {
-        (p.source == SourceId::Horizon)
-            .then(|| self.about.get(&p.id)?.as_ref())
-            .flatten()
+        self.about_result(p)?.as_ref()
     }
 
     pub(super) fn fit_label(&self, p: &Project) -> Option<&'static str> {
         if p.source != SourceId::Horizon || p.kind != PackKind::Mod || p.blocked.is_some() {
             return None;
         }
-        Some(match self.about.get(&p.id) {
+        Some(match self.about_result(p) {
             None => tr("Checking"),
             Some(None) => tr("Unchecked"),
             Some(Some(about)) if about.checking => tr("Checking"),
@@ -650,7 +667,9 @@ impl Mods {
     pub(super) fn checking(&self, p: &Project) -> bool {
         if p.kind == PackKind::Mod && p.source == SourceId::Horizon {
             return p.blocked.is_none()
-                && (!self.about.contains_key(&p.id) || self.about(p).is_some_and(|a| a.checking));
+                && self
+                    .about_result(p)
+                    .is_none_or(|about| about.as_ref().is_some_and(|a| a.checking));
         }
         p.kind == PackKind::Mod
             && p.source != SourceId::Horizon
@@ -698,6 +717,17 @@ impl Mods {
         let metadata = p.support();
         if p.kind == PackKind::Mod && p.source == SourceId::Horizon && metadata.installable() {
             return match self.about(p) {
+                Some(about)
+                    if about
+                        .offer
+                        .as_ref()
+                        .and_then(horizon::fit::Offer::earlier_release)
+                        .is_some() =>
+                {
+                    Support::Partial(
+                        tr("Horizon checks the older release before installing it.").into(),
+                    )
+                }
                 Some(about) if about.offer.is_some() => match about.verdict {
                     horizon::fit::Verdict::Untested => Support::Partial(
                         tr("The next build tries it, and switches it off if that fails.").into(),

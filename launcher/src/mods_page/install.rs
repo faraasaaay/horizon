@@ -91,7 +91,6 @@ pub(super) fn install_asking(
 }
 
 impl Launcher {
-
     /// Looks for newer versions of what the browser installed.
     pub(super) fn mods_check_updates(&mut self) {
         let entries = self.mods.installed.clone();
@@ -314,6 +313,7 @@ impl Launcher {
                 InstallRequest::Browse(p) | InstallRequest::Companion(p) => {
                     self.mods.about(p).and_then(|a| a.offer.clone())
                 }
+                InstallRequest::Earlier(_, offer) => Some(offer.as_ref().clone()),
                 InstallRequest::Installed(..) => None,
             };
             if offer.is_none() && !matches!(request, InstallRequest::Installed(..)) {
@@ -339,7 +339,9 @@ impl Launcher {
         }
         let id = id.to_owned();
         let known = match request {
-            InstallRequest::Browse(p) | InstallRequest::Companion(p) => Some(*p),
+            InstallRequest::Browse(p)
+            | InstallRequest::Earlier(p, _)
+            | InstallRequest::Companion(p) => Some(*p),
             InstallRequest::Installed(..) => None,
         };
         self.mods.message = None;
@@ -489,6 +491,17 @@ impl Launcher {
                             installed::update(&*source, &p, &home, &progress)
                         }
                         (None, offer) => {
+                            if let Some((version, game)) =
+                                offer.as_ref().and_then(horizon::fit::Offer::earlier_release)
+                            {
+                                let title = trf(
+                                    "Install {mod} {version}, made for Minecraft {game}?",
+                                    &[("mod", &p.title), ("version", version), ("game", game)],
+                                );
+                                if !confirm_pack(&tx, title, "", tr("Install")) {
+                                    return Err(tr("Installation canceled.").into());
+                                }
+                            }
                             let ask = |old: &installed::Entry, to: &str| {
                                 confirm_pack(&tx, go_back_question(old, to), "", tr("Go back"))
                             };

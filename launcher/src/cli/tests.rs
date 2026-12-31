@@ -631,8 +631,7 @@ fn mods_commands_name_their_instance() {
         Some(ModsCmd::Search { instance: Some(i), .. }) if i == "A"
     ));
     assert!(
-        Cli::try_parse_from(["horizon-launcher", "mods", "check", "x", "--instance", "A"])
-            .is_err()
+        Cli::try_parse_from(["horizon-launcher", "mods", "check", "x", "--instance", "A"]).is_err()
     );
 }
 

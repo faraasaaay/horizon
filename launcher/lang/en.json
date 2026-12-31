@@ -2043,5 +2043,9 @@
   "Switch to": "Switch to",
   "Use the Microsoft account that owns Minecraft: Java Edition.": "Use the Microsoft account that owns Minecraft: Java Edition.",
   "Ready for online servers": "Ready for online servers",
-  "Check sign-in": "Check sign-in"
+  "Check sign-in": "Check sign-in",
+  "Horizon checks the older release before installing it.": "Horizon checks the older release before installing it.",
+  "Install {mod} {version}, made for Minecraft {game}?": "Install {mod} {version}, made for Minecraft {game}?",
+  "Kept from an earlier Minecraft release": "Kept from an earlier Minecraft release",
+  "Made for Minecraft {game}": "Made for Minecraft {game}"
 }

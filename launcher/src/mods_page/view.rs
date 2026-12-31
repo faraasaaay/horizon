@@ -30,7 +30,6 @@ pub(super) fn world_picker_text(name: &str, folder: &str, t: &Theme) -> Div {
 }
 
 impl Launcher {
-
     pub(crate) fn mods_field(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = self.theme;
         let m = &self.mods;
