@@ -1,0 +1,69 @@
+//! A comparison can finish after the batch worker has shut down.
+use crate::Error;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+const TRIES: u32 = 3;
+
+/// The persisted verdict for one program, device and driver.
+#[derive(Clone, Debug)]
+pub struct ProgramProof {
+    folder: PathBuf,
+    mark: String,
+}
+
+impl ProgramProof {
+    pub fn new(folder: &Path, device: u64, program: u64) -> Self {
+        Self {
+            folder: folder.to_owned(),
+            mark: format!("{device:016x}-{program:016x}"),
+        }
+    }
+
+    /// Whether program `program` has given the CPU's results on this device and driver. If not, this start
+    /// counts as a try, and too many of those without [`Self::prove`] are an error.
+    pub fn start(&self) -> Result<bool, Error> {
+        let mark = &self.mark;
+        if self.folder.join(format!("{mark}.refused")).exists() {
+            return Err("it gave a wrong result on this driver before".into());
+        }
+        let said = fs::read_to_string(self.folder.join(mark)).unwrap_or_default();
+        if said == "proven" {
+            return Ok(true);
+        }
+        let tries = said.parse::<u32>().unwrap_or(0);
+        if tries >= TRIES {
+            return Err("it failed or crashed on this driver before".into());
+        }
+        write(&self.folder, mark, (tries + 1).to_string().as_bytes());
+        Ok(false)
+    }
+    pub fn prove(&self) {
+        write(&self.folder, &self.mark, b"proven");
+    }
+    /// The program gave something else than the CPU: it is never used again with this driver.
+    pub fn refuse(&self) {
+        // A different kit can still finish a proof or drop its pending attempt.
+        // Neither operation owns this marker, even across processes.
+        let mark = &self.mark;
+        let _ = fs::create_dir_all(&self.folder);
+        if let Err(why) = fs::File::create(self.folder.join(format!("{mark}.refused"))) {
+            log::warn!("Horizon: cannot remember GPU refusal: {why}");
+        }
+        write(&self.folder, mark, TRIES.to_string().as_bytes());
+    }
+    /// A start that ended well, but too soon to prove anything, is no try.
+    pub fn forget(&self) {
+        write(&self.folder, &self.mark, b"0");
+    }
+}
+
+/// A whole file or none: two games may write at once.
+pub(crate) fn write(folder: &Path, name: &str, data: &[u8]) -> bool {
+    let part = folder.join(format!("{name}.{}.part", std::process::id()));
+    fs::create_dir_all(folder).is_ok()
+        && fs::write(&part, data).is_ok()
+        && fs::rename(&part, folder.join(name)).is_ok()
+}
