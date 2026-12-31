@@ -34,6 +34,8 @@ class Snapshots:
     def run(self, base_files=None, head_files=None, **kwargs):
         self.write(self.base, base_files)
         self.write(self.head, head_files)
+        # These snapshots are made up, so the committed retired list is not theirs.
+        kwargs.setdefault("retired", {})
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             status = gate.compare(self.base, self.head, **kwargs)
