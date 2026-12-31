@@ -1322,7 +1322,8 @@ def head_internal_keys(head_dir, head_root):
 
 
 def api_lifecycle():
-    sys.path.insert(0, str(ROOT / "tools/ci"))
+    # Beside this script, not under ROOT, which may be the checkout being checked.
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
     import api_lifecycle as policy
     return policy
 
