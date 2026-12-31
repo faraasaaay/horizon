@@ -1,3 +1,28 @@
 # Published mod API that has been removed (docs/design/mod-api/lifecycle.md#retiring-published-api). Each line is
 # `item <surface id>` or `call <call key>`, then `#<issue or PR>`, then what replaces it, two spaces apart. CI
 # refuses any other removal, and a line whose entry still exists. A retired call key is never used for another call.
+item handle:CarrierMass::new  #32397  computing mass in the mod from block state reads
+item handle:CarrierSelection::MAX_CELLS  #32397  computing mass in the mod from block state reads
+item handle:CarrierSelection::mass_for  #32397  computing mass in the mod from block state reads
+item handle:CarrierSelection::new  #32397  computing mass in the mod from block state reads
+item handle:CarrierSelection::positions  #32397  computing mass in the mod from block state reads
+item handle:LevelRef::carrier_mass  #32397  computing mass in the mod from block state reads
+item type:CarrierMass  #32397  computing mass in the mod from block state reads
+item type:CarrierMass.center  #32397  computing mass in the mod from block state reads
+item type:CarrierMass.inertia  #32397  computing mass in the mod from block state reads
+item type:CarrierMass.mass  #32397  computing mass in the mod from block state reads
+item type:CarrierMass.origin  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.Air  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.BudgetExceeded  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.DuplicateBlock  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.DuplicateCell  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.Empty  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.InvalidMass  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.LocalRange  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.MissingMass  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.NotLoaded  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.OutsideWorld  #32397  computing mass in the mod from block state reads
+item type:CarrierMassError.Unavailable  #32397  computing mass in the mod from block state reads
+item type:CarrierSelection  #32397  computing mass in the mod from block state reads
+call Backend::level_carrier_mass  #32397  computing mass in the mod from block state reads

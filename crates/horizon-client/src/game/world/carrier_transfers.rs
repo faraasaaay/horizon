@@ -28,8 +28,6 @@ use horizon_world::carrier::model::{Carrier, Cell, Invalid, LocalPos, MAX_CELLS}
 use horizon_world::level::LevelAccess;
 use horizon_world::level::data::state_flags::REPLACEABLE;
 
-#[path = "carrier_transfers/mass.rs"]
-mod mass;
 
 /// Assembly and the mod's preview share the same local axes, even when
 /// the minimum corner is a gap between the selected cells.

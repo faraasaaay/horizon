@@ -1,0 +1,5 @@
+ids = ["call:Backend::level_carrier_mass", "handle:CarrierMass::new", "handle:CarrierSelection::MAX_CELLS", "handle:CarrierSelection::mass_for", "handle:CarrierSelection::new", "handle:CarrierSelection::positions", "handle:LevelRef::carrier_mass", "type:CarrierMass", "type:CarrierMassError", "type:CarrierSelection"]
+why = "Mass and inertia of a moving structure are one mod family's rules (#32397): a proposal to move them out of the mod API."
+migrate = "Read the selected block states through the level and compute mass, center and inertia in the mod or a shared library."
+breaks_published = "Published SDKs have LevelRef::carrier_mass, CarrierSelection and CarrierMass; a mod that names one no longer compiles."
+refuses_wasm = "A wasm mod whose source calls carrier_mass is refused, and so is one without a uses.json that imports it. Mods that only carry the call from their SDK still load."
