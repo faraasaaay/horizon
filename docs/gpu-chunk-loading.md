@@ -55,9 +55,12 @@ The deflater takes about 140 MB of video memory and the second terrain tile 140 
 - **The shaders are exact.** `tools/gpu_shaders.py` forbids contraction in every float operation and fixes the rounding.
   Java's `Math` is done in integers or `f64` where `f32` would differ.
 - **A device proves itself.** Until a program has made enough results on this device and driver (512 chunks, 512
-  columns, 4096 sections), the CPU makes them too, they are compared, and the CPU's are used. After that, one column
-  in 256 is still compared, as a data or resource pack can bring something new. The CPU always fills its own biome
+  columns, 4096 sections), the CPU makes them too, they are compared, and the CPU's are used. The CPU always fills its own biome
   cache so a rejected GPU result cannot affect a later comparison.
+- **Changed data proves itself again.** The proof belongs to the finished shaders, with the level's numbers and tables in
+  them. A data pack that changes a single number of the terrain starts a proof of its own.
+- **Proven programs are still sampled.** One chunk of every 16x16 square is compared for terrain, light and meshes, at
+  another place in each square, and one more in every terrain tile. The place depends only on the chunk's position.
 - **A mismatch disables the program.** Even a comparison that finishes after a world closes records a separate
   `.refused` file for that program and driver. Another worker finishing its checks cannot clear it. Three starts
   that ended in a crash also disable the program until the shaders or driver change.
@@ -97,9 +100,11 @@ at all six neighbours. Compare the light at generation time as well as the saved
 Where the shaders are fast enough to change what is ready first, one more thing varies: decoration depends on the order
 chunks are decorated in, as vanilla's does ([Decoration order](world-generation.md#decoration-order)). `/pregen` keeps a fixed order, so
 its saves can be compared block by block. A player who teleports away while the first view is still loading leaves a band
-of chunks at its edge whose trees and some ores differ between the setting on and off. In one such test 110 chunks held
-about 21,000 different blocks, although check mode found no difference in the terrain below them, and a GPU run held to
-one CPU core came within a few blocks of the CPU's. Flowing water and lava underground differ by a few blocks between any two runs.
+of chunks at its edge that differs between the setting on and off, by about 21,000 blocks in one test. The GPU's results
+are not the cause. `tools/decoration_replay.py` decorates such a view again on the CPU in the order each run logged: both
+runs differ from their replay by the same amount (15,906 blocks on, 15,869 off), all of it water, lava, leaves, fences and
+gravel that the running game changed afterwards. The chunks saved half-made, before the game could change them, match the replay exactly. The
+`decorated_region` harness compares views left early with vanilla.
 
 For throughput, run [`/pregen`](pregeneration.md) and look at two rates. The one it reports counts chunks *made*; the
 last ones are still on their way to the disk then, so also count until the last region write. For each run:
