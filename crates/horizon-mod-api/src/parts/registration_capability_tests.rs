@@ -553,8 +553,8 @@ mod extension_tests {
 #[cfg(test)]
 mod builtin_proxy_tests {
     use crate::{
-        CapabilityKey, ENERGY, ENERGY_LONG, FLUIDS, Hooks, Host, ITEMS, ModEntry,
-        Registrar, RegistrationContext, STORAGE,
+        CapabilityKey, ENERGY, ENERGY_LONG, FLUIDS, Hooks, Host, ITEMS, ModEntry, Registrar,
+        RegistrationContext, STORAGE,
     };
 
     const TRANSFER: [&str; 5] = [

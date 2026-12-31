@@ -156,6 +156,8 @@ arc_handler!(dyn std::any::Any + Send + Sync, "Any");
 /// stays, laid out as before, and every case after it keeps its number. Nothing makes one, and a mod
 /// built with kinetic networks that sends one is refused.
 // hidden: named by the generated `BlockProviderOf`.
+// no wire: a manual codec that keeps the removed handler case laid out, and refuses.
+// exhaustive: it has no values.
 #[doc(hidden)]
 #[derive(Clone)]
 pub enum RetiredKineticProvider {}
