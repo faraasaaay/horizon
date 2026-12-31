@@ -28,7 +28,6 @@ EXCERPTS = {
     ROOT / "docs/modding/examples/src/biome_regions.rs",
     ROOT / "docs/modding/examples/src/greeter.rs",
     ROOT / "docs/modding/examples/src/lib.rs",
-    ROOT / "docs/modding/examples/src/multiblocks.rs",
     ROOT / "docs/modding/examples/src/reload_recipes.rs",
     ROOT / "docs/modding/examples/src/worldgen.rs",
     ROOT / "docs/modding/examples/wasm-hello/src/lib.rs",
