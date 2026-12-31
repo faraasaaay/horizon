@@ -3644,3 +3644,6 @@ horizon_client::game::state_digest::tape_write_report  kind=fn  cfg=feature = "s
 horizon_client::game::state_digest::tick0_unserved  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::uuid_string  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::vec3  kind=fn  cfg=feature = "state-digest"  #32291
+horizon_client::game::carrier_transfers::mass  #32397
+horizon_client::game::carrier_transfers::mass::Game<'_>::level_carrier_mass  #32397
+horizon_client::game::carrier_transfers::mass::measure  #32397

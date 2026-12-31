@@ -28,7 +28,6 @@ use horizon_world::carrier::model::{Carrier, Cell, Invalid, LocalPos, MAX_CELLS}
 use horizon_world::level::LevelAccess;
 use horizon_world::level::data::state_flags::REPLACEABLE;
 
-
 /// Assembly and the mod's preview share the same local axes, even when
 /// the minimum corner is a gap between the selected cells.
 fn pivot_of(cells: impl Iterator<Item = [i32; 3]>) -> [i32; 3] {
