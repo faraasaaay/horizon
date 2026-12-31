@@ -1366,7 +1366,8 @@ def without_retired(base_dir, head_dir, diffs, base_root, head_root, retired, ba
         return (read_text(base_dir / name, [base_root] if base_root else []),
                 read_text(head_dir / name, [head_root] if head_root else []))
 
-    if HOOK_CATALOG in changed:
+    # With no retired hook the catalog has nothing to lose.
+    if hooks and HOOK_CATALOG in changed:
         base, head = (json.loads((side / HOOK_CATALOG).read_text(encoding="utf-8")) for side in (base_dir, head_dir))
         kept = [hook for hook in base.get("hooks", []) if hook.get("name") not in hooks]
         if {**base, "hooks": kept} == head:
