@@ -124,6 +124,8 @@ struct Shared {
     proof: OnceLock<horizon_gpu_compute::ProgramProof>,
     /// Whether every chunk is made on the CPU too, and compared.
     comparing: AtomicBool,
+    /// The level closes, so tiles still waiting for the GPU are not made.
+    closing: AtomicBool,
 }
 impl Shared {
     fn set(&self, state: State) {
@@ -369,6 +371,7 @@ impl GpuTerrain {
             counts: Counts::default(),
             proof: OnceLock::new(),
             comparing: AtomicBool::new(true),
+            closing: AtomicBool::new(false),
         });
         let its = shared.clone();
         let thread = std::thread::Builder::new()
@@ -542,6 +545,7 @@ impl Drop for GpuTerrain {
     /// Waits for the thread, as the driver crashes when the process ends while the GPU still works; but not
     /// for shaders that are being compiled, which can take seconds.
     fn drop(&mut self) {
+        self.shared.closing.store(true, Relaxed);
         lock(&self.tiles.ahead).closed = true;
         self.tiles.more.notify_all();
         if let Some(thread) = self.preparing.take() {
@@ -708,6 +712,10 @@ fn make_tiles(
             }
         };
         if job.tile.get().is_some() {
+            continue;
+        }
+        if shared.closing.load(Relaxed) {
+            job.finish(None);
             continue;
         }
         if !settle(&mut kit) {

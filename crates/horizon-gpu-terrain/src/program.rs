@@ -846,3 +846,57 @@ fn steps(counts: &Counts, size: [i32; 2]) -> Vec<Step> {
     });
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use horizon_world::{
+        level::data::load_registry,
+        worldgen::{
+            generator::{GeneratorData, OverworldGenerator},
+            overrides::WorldgenOverrides,
+        },
+    };
+    use serde_json::Value;
+
+    /// Shaders proven with one pack's numbers must not count as proven with another's.
+    #[test]
+    #[ignore = "daily"]
+    fn a_data_pack_that_changes_one_number_has_to_prove_its_terrain_anew() {
+        let root = std::env::var_os("HORIZON_TEST_RESOURCES").expect("HORIZON_TEST_RESOURCES");
+        let root = std::path::PathBuf::from(root);
+        let dir = root.join("worldgen");
+        let registry = Box::leak(Box::new(load_registry(&root).unwrap()));
+        let load = |change: Option<(&str, &str, &str, Value)>| {
+            let mut packs = WorldgenOverrides::default();
+            if let Some((bundle, id, field, number)) = change {
+                let text = std::fs::read_to_string(dir.join(bundle).with_extension("json"));
+                let all: Value = serde_json::from_str(&text.unwrap()).unwrap();
+                let mut entry = match &all[id] {
+                    Value::String(json) => serde_json::from_str(json).unwrap(),
+                    entry => entry.clone(),
+                };
+                assert_ne!(entry[field], number);
+                assert!(entry[field].is_number(), "{bundle} {id} {field}");
+                entry[field] = number;
+                packs.set(bundle, id, entry.to_string());
+            }
+            GeneratorData::load_with(&dir, registry, &packs).unwrap()
+        };
+        let fingerprint = |data, seed| {
+            let generator = OverworldGenerator::new(data, seed).unwrap();
+            let terrain = super::terrain(&generator.gpu_parts().unwrap()).unwrap();
+            terrain.program.fingerprint()
+        };
+        let data = load(None);
+        let vanilla = fingerprint(data.clone(), 1);
+        assert_eq!(vanilla, fingerprint(data, 2), "a new world's seed");
+        for (bundle, id, field, number) in [
+            ("noises", "minecraft:cave_cheese", "base_amplitude", 0.8.into()),
+            ("noises", "minecraft:surface", "base_amplitude", 0.8.into()),
+            ("carvers", "minecraft:cave", "probability", 0.2.into()),
+        ] {
+            let packed = fingerprint(load(Some((bundle, id, field, number))), 1);
+            assert_ne!(vanilla, packed, "{bundle} {id} {field}");
+        }
+    }
+}
