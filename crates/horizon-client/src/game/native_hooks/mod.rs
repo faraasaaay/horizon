@@ -94,8 +94,8 @@ use mod_api::{
 };
 use mod_api::{
     ActiveEffect, AttachmentStore, BlockClick, BlockUpdateFlags, BonemealSource, ChunkRef,
-    ItemClick, ItemDrop, LevelRef, LogicalSide, NeighbourUpdate, TooltipElement,
-    TriState, UsePhase,
+    ItemClick, ItemDrop, LevelRef, LogicalSide, NeighbourUpdate, TooltipElement, TriState,
+    UsePhase,
 };
 use mod_api::{
     BlockKey, DebugEntry, DebugRenderer, EffectKey, GuiLayer, HiddenParts, HttpOutcome, HttpTicket,

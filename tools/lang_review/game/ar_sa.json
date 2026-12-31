@@ -1142,7 +1142,6 @@
   "horizon.world_request.message": "%s يطلب فتح العالم \"%s\" (يحفظ /%s).",
   "horizon.world_request.title": "فتح عالم لمود؟",
   "horizon.datapack.required": "الحزمة %s مطلوبة ولايمكن تعطليها",
-  "horizon.fluid.unknown": "سائل غير معروف",
   "horizon.missing_mods.backup_failed": "تعذر إنشاء النسخة الاحتياطية، لذلك لم يفتح العالم: %s",
   "horizon.missing_mods.backup_open": "حفظ نسخة احتياطية وفتح",
   "horizon.missing_mods.count": "مودات مفقودة: %s",

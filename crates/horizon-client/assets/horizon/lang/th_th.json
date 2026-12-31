@@ -1136,7 +1136,6 @@
   "horizon.world_request.message": "%s ขอเปิดโลก \"%s\" (saves/%s)",
   "horizon.world_request.title": "เปิดโลกสำหรับม็อดหรือไม่?",
   "horizon.datapack.required": "จำเป็นต้องใช้แพ็ก %s และไม่สามารถปิดใช้งานได้",
-  "horizon.fluid.unknown": "ของไหลที่ไม่รู้จัก",
   "horizon.missing_mods.backup_failed": "ไม่สามารถสำรองข้อมูลได้ จึงไม่ได้เปิดโลก: %s",
   "horizon.missing_mods.backup_open": "สำรองข้อมูลและเปิด",
   "horizon.missing_mods.count": "ม็อดที่ขาดหาย: %s",

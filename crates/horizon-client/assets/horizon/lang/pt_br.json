@@ -909,8 +909,6 @@
   "horizon.debug.pass_detail.separate_passes": "passes separados, adiciona tempo de GPU",
   "horizon.debug.pass_detail.counters": "%s: %s fragmentos, %s por pixel, %s vértices, %s de %s triângulos mantidos",
   "horizon.debug.pass_detail.no_counters": "Contadores da GPU: somente Vulkan",
-  "horizon.fluid.amount": "%s mB",
-  "horizon.fluid.unknown": "Fluido desconhecido",
   "horizon.get_the_game.about": "Este é o jogo que o Launcher Horizon instala e inicia. Em si ele não tem nenhum dos arquivos do Minecraft, então ele não abre.",
   "horizon.get_the_game.button": "Baixe o Launcher",
   "horizon.get_the_game.download": "Baixei o Launcher em %s, depois, pressione Jogar.",

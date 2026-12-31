@@ -1142,8 +1142,6 @@
   "horizon.world_request.message": "%s Preguntar para abrir el mundo \"%s\" (guardados/%s).",
   "horizon.world_request.title": "¿Abrir un mundo para un mod?",
   "horizon.datapack.required": "El paquete %s es necesario y no se puede desactivar",
-  "horizon.fluid.amount": "%s mB.",
-  "horizon.fluid.unknown": "Fluido desconocido",
   "horizon.missing_mods.backup_failed": "No se pudo hacer copia de seguridad del mundo, por lo que el mundo no fue abierto. %s",
   "horizon.missing_mods.backup_open": "Guardar y abrir",
   "horizon.missing_mods.count": "Faltan mods: %s",

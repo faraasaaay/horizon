@@ -1271,8 +1271,6 @@
   "horizon.world_request.message": "%s запрашивает открытие мира «%s» (saves/%s).",
   "horizon.world_request.title": "Открыть мир для мода?",
   "horizon.datapack.required": "Пак %s обязателен, и его нельзя отключить",
-  "horizon.fluid.amount": "%s мБ",
-  "horizon.fluid.unknown": "Неизвестная жидкость",
   "horizon.missing_mods.backup_failed": "Не удалось создать резервную копию, поэтому мир не был открыт: %s",
   "horizon.missing_mods.backup_open": "Сделать копию и открыть",
   "horizon.missing_mods.changed_count": "Изменённые моды: %s",

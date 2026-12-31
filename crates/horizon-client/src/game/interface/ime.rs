@@ -38,9 +38,7 @@ impl Game<'_> {
             Screen::WorldOptions => self.world_options_typing(),
             Screen::Creative => self.creative_screen.tab().search,
             Screen::BlockEditor => self.block_editor.as_ref().is_some_and(|s| s.text_focused()),
-            Screen::Inventory => {
-                self.recipe_search_focused() || self.station_typing()
-            }
+            Screen::Inventory => self.recipe_search_focused() || self.station_typing(),
             _ => false,
         }
     }

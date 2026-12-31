@@ -541,8 +541,6 @@
   "horizon.biome_regions.missing.title": "Mods de bioma estão faltando",
   "horizon.biome_regions.save_failed": "Não foi possível salvar a escolha do mundo: %s",
   "horizon.datapack.required": "O pacote %s é necessário e não pode ser desativado",
-  "horizon.fluid.amount": "%s mB",
-  "horizon.fluid.unknown": "Fluido desconhecido",
   "horizon.get_the_game.about": "Este é o jogo que o Launcher Horizon instala e inicia. Em si ele não tem nenhum dos arquivos do Minecraft, então ele não abre.",
   "horizon.get_the_game.button": "Baixe o Launcher",
   "horizon.get_the_game.download": "Baixei o Launcher em %s, depois, pressione Jogar.",

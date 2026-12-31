@@ -1141,7 +1141,6 @@
   "horizon.world_request.message": "%s, \"%s\" dünyasını açmak istiyor (saves/%s).",
   "horizon.world_request.title": "Bir mod için dünya açılsın mı?",
   "horizon.datapack.required": "Paket %s gerekli ve devre dışı bırakılamaz",
-  "horizon.fluid.unknown": "Bilinmeyen sıvı",
   "horizon.missing_mods.backup_failed": "Yedekleme yapılamadı, bu yüzden dünya açılmadı: %s",
   "horizon.missing_mods.backup_open": "Yedekle ve Aç",
   "horizon.missing_mods.count": "Eksik modlar: %s",

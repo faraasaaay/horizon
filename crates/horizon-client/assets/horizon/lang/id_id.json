@@ -1123,7 +1123,6 @@
   "horizon.world_request.message": "%s meminta untuk membuka dunia \"%s\" (saves/%s).",
   "horizon.world_request.title": "Buka dunia untuk mod?",
   "horizon.datapack.required": "Paket %s diperlukan dan tidak dapat dinonaktifkan",
-  "horizon.fluid.unknown": "Cairan tidak diketahui",
   "horizon.missing_mods.backup_failed": "Cadangan tidak dapat dibuat, sehingga dunia tidak dibuka: %s",
   "horizon.missing_mods.backup_open": "Cadangkan dan Buka",
   "horizon.missing_mods.count": "Mod hilang: %s",

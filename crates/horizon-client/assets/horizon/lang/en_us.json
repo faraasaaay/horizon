@@ -1398,8 +1398,6 @@
   "horizon.world_request.title": "Open a world for a mod?",
   "horizon.datapack.required": "Pack %s is required and cannot be disabled",
   "horizon.developer_offline.single_player": "Offline developer session: single-player only.",
-  "horizon.fluid.amount": "%s mB",
-  "horizon.fluid.unknown": "Unknown fluid",
   "horizon.missing_mods.backup_failed": "The backup could not be made, so the world was not opened: %s",
   "horizon.missing_mods.backup_open": "Back Up and Open",
   "horizon.missing_mods.changed_count": "Changed mods: %s",

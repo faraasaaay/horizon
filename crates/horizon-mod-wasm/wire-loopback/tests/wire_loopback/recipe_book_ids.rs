@@ -1,6 +1,6 @@
 use super::*;
-use mod_api::prelude::RecipesClientHost;
 use mod_api::RecipeTransferCheck;
+use mod_api::prelude::RecipesClientHost;
 
 struct Client;
 impl mod_api::Host for Client {}

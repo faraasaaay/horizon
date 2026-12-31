@@ -281,7 +281,6 @@
   "horizon.world_request.message": "%s ber att öppna världen \"%s\" (sparar/%s).",
   "horizon.world_request.title": "Öppna en värld för en modd?",
   "horizon.datapack.required": "Paketet %s krävs och kan inte inaktiveras",
-  "horizon.fluid.unknown": "Okänd vätska",
   "horizon.missing_mods.backup_failed": "Säkerhetskopian kunde inte göras, så världen öppnades inte: %s",
   "horizon.missing_mods.backup_open": "Säkerhetskopiera och Öppna",
   "horizon.missing_mods.count": "Moddar som saknas: %s",

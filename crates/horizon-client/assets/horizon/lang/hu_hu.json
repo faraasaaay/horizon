@@ -1131,7 +1131,6 @@
   "horizon.world_request.message": "%s meg szeretné nyitni ezt a világot: \"%s\" (saves/%s).",
   "horizon.world_request.title": "Megnyitsz egy világot egy mod számára?",
   "horizon.datapack.required": "Kötelező csomag, nem kapcsolható ki: %s",
-  "horizon.fluid.unknown": "Ismeretlen folyadék",
   "horizon.missing_mods.backup_failed": "Nem sikerült a biztonsági mentés, ezért a világ nem nyílt meg: %s",
   "horizon.missing_mods.backup_open": "Mentés és megnyitás",
   "horizon.missing_mods.count": "Hiányzó modok: %s",

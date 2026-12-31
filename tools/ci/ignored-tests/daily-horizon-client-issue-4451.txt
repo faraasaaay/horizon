@@ -1551,7 +1551,6 @@ horizon-client game::native_hooks::entity_inside::sweep_tests::without_a_part_th
 horizon-client game::native_hooks::entity_interact_specific::tests::specific_click_keeps_location_and_stops_after_a_claim lib daily resources
 horizon-client game::native_hooks::entity_place::entity_place_tests::a_multi_placement_reaches_the_hook_once_and_cancels lib daily resources
 horizon-client game::native_hooks::flip_frame::tests::flip_frame_follows_render_frame_post_on_presented_frames_only lib daily resources
-horizon-client game::native_hooks::fluid_draw::tests::a_mod_edits_a_fluid_tooltip lib daily resources
 horizon-client game::native_hooks::fluid_tick::tests::fluid_tick_dispatch_keeps_arguments_cancel_and_authority lib daily resources
 horizon-client game::native_hooks::guest_death_lifecycle_tests::cancelled_corpse_teleported_in_player_tick_keeps_original_removal_deadline lib daily resources
 horizon-client game::native_hooks::guest_death_lifecycle_tests::listener_healed_guest_stays_visible_through_player_tick_teleport lib daily resources

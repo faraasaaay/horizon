@@ -16,10 +16,8 @@ impl Game<'_> {
         size: f32,
     ) {
         let look = horizon_client::mod_content::fluid_look(fluid);
-        let tint = crate::game::native_fluid_render::fluid_tint(
-            fluid,
-            look.as_ref().and_then(|l| l.tint),
-        );
+        let tint =
+            crate::game::native_fluid_render::fluid_tint(fluid, look.as_ref().and_then(|l| l.tint));
         let dst = [at[0], at[1], size, size];
         let sprite = look
             .and_then(|l| l.sprite)

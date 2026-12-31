@@ -1,3 +1,82 @@
 # Published mod API that has been removed (docs/design/mod-api/lifecycle.md#retiring-published-api). Each line is
 # `item <surface id>` or `call <call key>`, then `#<issue or PR>`, then what replaces it, two spaces apart. CI
 # refuses any other removal, and a line whose entry still exists. A retired call key is never used for another call.
+call ClientHost::panel_recipes  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+call ClientHost::panel_search  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+call ClientHost::panel_style  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+call Hooks::fluid_tooltip  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+call Hooks::panel_event  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeResult::new  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeView::MAX_WELLS  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeView::new  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeView::with_extra_wells  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeWell::new  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeWell::with_tooltip  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item handle:RecipeWell::with_unit  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item hook:fluid_tooltip  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item hook:fluid_tooltip.lines  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item hook:fluid_tooltip.stack  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item hook:panel_event  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item hook:panel_event.event  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item hook:panel_event.mod_id  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item method:Hooks::fluid_tooltip  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item method:Hooks::panel_event  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item method:prelude::RecipesClientHost::panel_items  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item method:prelude::RecipesClientHost::panel_recipes  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item method:prelude::RecipesClientHost::panel_search  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item method:prelude::RecipesClientHost::panel_style  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:FluidTooltipEvent  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item type:FluidTooltipEvent.lines  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item type:FluidTooltipEvent.stack  #32407  a mod draws its own fluid tooltip with DrawContext::gui_tooltip
+item type:PanelEvent  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Action  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Back  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Clicked  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Key  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.KeyOverFluid  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Page  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Search  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.SlotClicked  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEvent.Tab  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEventEvent  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEventEvent.event  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelEventEvent.mod_id  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelStyle  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelStyle.Classic  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelStyle.RecipeBook  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:PanelStyle.Viewer  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeLayout  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeLayout.Brewing  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeLayout.Cooking  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeLayout.Grid  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeLayout.Single  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeLayout.Smithing  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeResult  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeResult.chance  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeResult.stacks  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.action  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.extra_inputs  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.extra_outputs  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.fluid_inputs  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.fluid_outputs  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.height  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.layout  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.note  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.results  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.slots  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeView.width  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeWell  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeWell.amount  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeWell.icon  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeWell.tooltip  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:RecipeWell.unit  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:Stack  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:Stack.components  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:Stack.count  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:Stack.item  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:WellIcon  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:WellIcon.Fluid  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:WellIcon.Item  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+item type:WellIcon.Sprite  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls
+call ClientHost::panel_items  #32407  a mod draws its own recipe browser on its screens with GUI drawing and reads recipes through the recipe calls

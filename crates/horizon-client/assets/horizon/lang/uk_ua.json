@@ -1189,7 +1189,6 @@
   "horizon.world_request.message": "Запит від %s на відкриття світу «%s» (saves/%s).",
   "horizon.world_request.title": "Відкрити світ на запит моду?",
   "horizon.datapack.required": "Пакет даних %s обов’язковий, тому його не можна вимкнути",
-  "horizon.fluid.unknown": "Невідома рідина",
   "horizon.missing_mods.backup_failed": "Не вдалося створити резервну копію, тому світ не відкрито: %s",
   "horizon.missing_mods.backup_open": "Зробити копію й відкрити",
   "horizon.missing_mods.changed_count": "Моди з іншими версіями: %s",

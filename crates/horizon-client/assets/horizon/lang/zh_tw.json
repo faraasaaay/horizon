@@ -1268,8 +1268,6 @@
   "horizon.world_request.title": "要為模組開啟世界嗎？",
   "horizon.datapack.required": "資料包 %s 為必要項目，無法停用",
   "horizon.developer_offline.single_player": "離線開發者工作階段：僅限單人遊戲。",
-  "horizon.fluid.amount": "%s mB",
-  "horizon.fluid.unknown": "未知流體",
   "horizon.missing_mods.backup_failed": "無法建立備份，因此未開啟世界：%s",
   "horizon.missing_mods.backup_open": "備份並開啟",
   "horizon.missing_mods.changed_count": "已變更的模組：%s",

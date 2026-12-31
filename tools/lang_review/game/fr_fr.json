@@ -1089,7 +1089,6 @@
   "horizon.world_request.message": "%s demande à ouvrir le monde \"%s\" (saves/%s).",
   "horizon.world_request.title": "Ouvrir un monde pour un mod ?",
   "horizon.datapack.required": "Le pack %s est requis et ne peut pas être désactivé",
-  "horizon.fluid.unknown": "Fluide inconnu",
   "horizon.missing_mods.backup_failed": "La sauvegarde n'a pas pu être réalisé, le monde n'a pas été ouvert : %s",
   "horizon.missing_mods.backup_open": "Sauvegarder et Ouvrir",
   "horizon.missing_mods.count": "Mods manquants : %s",

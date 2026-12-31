@@ -1136,7 +1136,6 @@
   "horizon.world_request.message": "%s 请求打开世界“%s”（saves/%s）。",
   "horizon.world_request.title": "要为模组打开世界吗？",
   "horizon.datapack.required": "数据包 %s 为必需，无法禁用",
-  "horizon.fluid.unknown": "未知流体",
   "horizon.missing_mods.backup_failed": "无法创建备份，因此未打开世界：%s",
   "horizon.missing_mods.backup_open": "备份并打开",
   "horizon.missing_mods.count": "缺少的模组：%s",
