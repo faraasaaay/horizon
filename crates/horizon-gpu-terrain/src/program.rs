@@ -891,7 +891,12 @@ mod tests {
         let vanilla = fingerprint(data.clone(), 1);
         assert_eq!(vanilla, fingerprint(data, 2), "a new world's seed");
         for (bundle, id, field, number) in [
-            ("noises", "minecraft:cave_cheese", "base_amplitude", 0.8.into()),
+            (
+                "noises",
+                "minecraft:cave_cheese",
+                "base_amplitude",
+                0.8.into(),
+            ),
             ("noises", "minecraft:surface", "base_amplitude", 0.8.into()),
             ("carvers", "minecraft:cave", "probability", 0.2.into()),
         ] {
