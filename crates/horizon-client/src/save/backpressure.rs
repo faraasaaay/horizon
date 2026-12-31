@@ -18,9 +18,11 @@ impl SaveDir {
         biomes: &Arc<Biomes>,
     ) -> Result<Arc<Encoding>> {
         biomes.ensure_saveable()?;
-        let most = match self.batching {
-            Some(_) => MAX_BATCHED_CHUNK_WRITES,
-            None => MAX_ASYNC_CHUNK_WRITES,
+        let batched = self.batching.as_ref().is_some_and(|b| b.is_on());
+        let most = if batched {
+            MAX_BATCHED_CHUNK_WRITES
+        } else {
+            MAX_ASYNC_CHUNK_WRITES
         };
         if !chunks.is_empty() && self.active_chunk_writes() >= most {
             self.wait_for_chunk_writes_below(most, most.max(MAX_QUEUED_CHUNK_WRITES))?;

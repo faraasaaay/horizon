@@ -18,7 +18,7 @@ use crate::mod_chunk_tickets::{ModTicket, ModTickets, TicketOwner};
 mod backpressure;
 mod batched;
 use backpressure::compress_records;
-pub use batched::BatchDeflater;
+pub use batched::{BatchDeflater, BatchSwitch};
 pub mod biome_regions;
 pub mod block_entity_encode;
 mod block_entity_order;

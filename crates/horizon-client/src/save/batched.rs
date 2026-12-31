@@ -1,4 +1,4 @@
-//! A world with GPU Chunk Loading deflates its chunk records in batches. An encoder thread in front
+//! While `/pregen` runs, a world with GPU Chunk Loading deflates its chunk records in batches. An encoder thread in front
 //! of the region writer makes their raw NBT on the save pool and hands it to a deflate thread. A check
 //! thread behind that one inflates every stream again, on the save pool, while the next batch deflates.
 //! The writer gets every submission in the order it was made and does the usual CPU work for whatever
@@ -92,6 +92,7 @@ impl SaveDir {
     ) {
         self.batching = Some(Batching {
             batch,
+            wanted: Default::default(),
             open: Arc::new(open),
             deflate: Default::default(),
         });
@@ -102,17 +103,41 @@ impl SaveDir {
     pub fn share_deflater(&mut self, other: &SaveDir) {
         self.batching.clone_from(&other.batching);
     }
+
+    /// Turns the batches on and off for this folder and those that share its deflater; `None` if it has none.
+    pub fn batch_switch(&self) -> Option<BatchSwitch> {
+        (self.batching.as_ref()).map(|batching| BatchSwitch(batching.wanted.clone()))
+    }
+}
+
+/// Whether saves are deflated in batches. Off at first: the saves of play are too few to be worth the
+/// deflater's memory and the time it takes from the renderer.
+pub struct BatchSwitch(Arc<AtomicBool>);
+
+impl BatchSwitch {
+    /// Turned off, what is already on its way still goes in batches.
+    pub fn set(&self, on: bool) {
+        self.0.store(on, Ordering::Release);
+    }
 }
 
 #[derive(Clone)]
 pub(super) struct Batching {
     batch: usize,
+    wanted: Arc<AtomicBool>,
     open: Open,
     /// Started by the first folder that saves; None if it can't be.
     deflate: Arc<OnceLock<Option<Deflate>>>,
 }
 
 impl Batching {
+    /// Whether saves go in batches, or some may still be on their way in one.
+    pub(super) fn is_on(&self) -> bool {
+        let deflate = self.deflate.get().and_then(Option::as_ref);
+        self.wanted.load(Ordering::Acquire)
+            || deflate.is_some_and(|d| d.ready.load(Ordering::Acquire))
+    }
+
     fn thread(&self) -> Option<&Deflate> {
         self.deflate
             .get_or_init(|| {
@@ -145,26 +170,27 @@ impl Batching {
     }
 
     fn encode(self, from: mpsc::Receiver<Submission>, writer: mpsc::Sender<Submission>) {
-        let Some(Deflate { jobs, ready, spare }) = self.thread() else {
-            for submission in from {
-                if writer.send(submission).is_err() {
-                    break;
-                }
-            }
-            return;
-        };
-        let mut next = None;
-        while let Some(first) = next.take().or_else(|| from.recv().ok()) {
-            if !batchable(&first) || !ready.load(Ordering::Acquire) {
+        let (mut next, mut on) = (None, false);
+        loop {
+            let waiting = next.take().or_else(|| from.try_recv().ok());
+            // Turned off, the batches end once nothing waits.
+            on &= waiting.is_some();
+            let Some(first) = waiting.or_else(|| from.recv().ok()) else {
+                break;
+            };
+            on |= self.wanted.load(Ordering::Acquire);
+            let deflate = (on && batchable(&first)).then(|| self.thread()).flatten();
+            let ready = deflate.is_some_and(|d| d.ready.load(Ordering::Acquire));
+            let Some(Deflate { jobs, ready, spare }) = deflate.filter(|_| ready) else {
                 // Ask for the deflater; the CPU saves until it is there.
-                if batchable(&first) {
-                    let _ = jobs.try_send(Job::new());
+                if let Some(deflate) = deflate {
+                    let _ = deflate.jobs.try_send(Job::new());
                 }
                 if writer.send(first).is_err() {
                     break;
                 }
                 continue;
-            }
+            };
             let mut count = first.batch.1.len();
             let mut group = vec![first];
             let deadline = Instant::now() + LINGER;
@@ -387,6 +413,7 @@ mod tests {
         let batches = Arc::new(AtomicUsize::new(0));
         let counted = batches.clone();
         save.deflate_in_batches(16, move || Ok(Box::new(Half(counted.clone()))));
+        let switch = save.batch_switch().unwrap();
         let records = |version: i32| {
             (0..40)
                 .map(|x| {
@@ -398,8 +425,14 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        // The first saves are the CPU's, while the deflater opens.
+        // Nothing goes to the deflater while it is off.
         let mut version = 0;
+        save.write_records("region", records(version), false)
+            .unwrap();
+        save.flush().unwrap();
+        assert!(save.batching.as_ref().unwrap().deflate.get().is_none());
+        // The first saves are the CPU's, while the deflater opens.
+        switch.set(true);
         while batches.load(Ordering::Relaxed) == 0 {
             version += 100;
             save.write_records("region", records(version), false)
@@ -456,6 +489,7 @@ mod tests {
         );
         let (counted, told) = (batches.clone(), stopped.clone());
         save.deflate_in_batches(16, move || Ok(Box::new(Bad(counted.clone(), told.clone()))));
+        save.batch_switch().unwrap().set(true);
         let mut version = 0;
         while !stopped.load(Ordering::Relaxed) {
             version += 100;
