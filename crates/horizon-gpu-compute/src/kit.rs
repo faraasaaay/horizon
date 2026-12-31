@@ -1,5 +1,5 @@
 //! One program on the GPU.
-use crate::{Block, Error, Groups, Memory, Program, Step, gpu::Buffer, gpu::Gpu};
+use crate::{Error, Groups, Memory, Program, Step, gpu::Buffer, gpu::Gpu};
 use ash::vk;
 use std::{
     collections::HashMap,
@@ -11,8 +11,6 @@ use std::{
     time::Duration,
 };
 
-/// Asked for a counted output by name and length.
-pub type Elsewhere<'a> = dyn FnMut(&str, u64) -> Option<Arc<Block>> + 'a;
 /// A run may take this long; a real one takes milliseconds.
 const PATIENCE: u64 = 5_000_000_000;
 /// Between two buffers an idle kit gives back. The driver holds up the renderer while it frees memory: a
@@ -473,16 +471,6 @@ impl Kit {
     /// Every step once over the first `used` bytes of `frame`'s inputs. Its outputs then hold the results;
     /// the bytes of the counted ones come back in the steps' order.
     pub fn run(&mut self, frame: &Frame, used: &[(&str, u64)]) -> Result<Vec<u64>, Error> {
-        self.run_into(frame, used, &mut |_, _| None)
-    }
-    /// [`Self::run`], a counted output of which `elsewhere`, told its name and length, may take in a
-    /// [`Block`] of its own instead of the frame.
-    pub fn run_into(
-        &mut self,
-        frame: &Frame,
-        used: &[(&str, u64)],
-        elsewhere: &mut Elsewhere<'_>,
-    ) -> Result<Vec<u64>, Error> {
         self.gpu.available()?;
         let times = self
             .program
@@ -494,7 +482,7 @@ impl Kit {
             return Err("too many timestamps for the query pool".into());
         }
         self.active_clocks = 0;
-        let done = self.steps(frame, used, elsewhere);
+        let done = self.steps(frame, used);
         if done.is_ok() && times != 0 {
             // SAFETY: the run that wrote them was waited for.
             unsafe {
@@ -531,12 +519,7 @@ impl Kit {
             .map(|w| w[1].saturating_sub(w[0]) as f64 * period)
             .collect()
     }
-    fn steps(
-        &self,
-        frame: &Frame,
-        used: &[(&str, u64)],
-        elsewhere: &mut Elsewhere<'_>,
-    ) -> Result<Vec<u64>, Error> {
+    fn steps(&self, frame: &Frame, used: &[(&str, u64)]) -> Result<Vec<u64>, Error> {
         let awake = self.awake.as_ref().ok_or("asleep")?;
         self.record(awake, frame, used)?;
         self.submit(self.commands[0])?;
@@ -553,18 +536,13 @@ impl Kit {
                 continue;
             };
             let from = find(&awake.buffers, from)?;
-            let name = *to;
             let to = find(&frame.outputs, to)?;
             let count = (frame.words(counts).get(*word)).ok_or("a count's place")?;
             let bytes = u64::from(count.load(Relaxed)) * unit;
             let bytes = bytes.min(from.size).min(to.size);
             sizes.push(bytes);
             if bytes > 0 {
-                let (into, at) = match elsewhere(name, bytes) {
-                    Some(block) => (block.shared().buffer.handle, block.at()),
-                    None => (to.handle, 0),
-                };
-                copies.push((from.handle, into, at, bytes));
+                copies.push((from.handle, to.handle, bytes));
             }
         }
         if !copies.is_empty() {
@@ -573,8 +551,8 @@ impl Kit {
             unsafe {
                 gpu.device
                     .begin_command_buffer(at, &vk::CommandBufferBeginInfo::default())?;
-                for (from, to, offset, bytes) in copies {
-                    let region = vk::BufferCopy::default().dst_offset(offset).size(bytes);
+                for (from, to, bytes) in copies {
+                    let region = vk::BufferCopy::default().size(bytes);
                     gpu.device.cmd_copy_buffer(at, from, to, &[region]);
                 }
                 gpu.barrier(at);

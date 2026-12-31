@@ -69,13 +69,11 @@ impl TerrainLayout {
     /// vertices. A flat pack needs sources on sections, but not on far tiles.
     pub(super) fn record_uploads(self, mesh: &SectionMesh, pack: bool) -> [bool; 2] {
         let solid = self.packed()
-            && (!mesh.packed.is_empty() || mesh.shared.is_some())
-            && mesh.solid_quads() > 0
+            && !mesh.packed.is_empty()
+            && mesh.solid.len() >= 4
             && (!mesh.narrow
                 || (self.narrow(mesh.packed_far)
-                    && (!self.looks.terrain
-                        || (mesh.shared.is_none()
-                            && mesh.narrow_looks.len() == mesh.packed.len()))))
+                    && (!self.looks.terrain || mesh.narrow_looks.len() == mesh.packed.len())))
             && (!pack || mesh.narrow_sourced || mesh.packed_far);
         [
             solid,

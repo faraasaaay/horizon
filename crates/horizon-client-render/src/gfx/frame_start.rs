@@ -9,7 +9,6 @@ impl Renderer {
         self.land_frame();
         // Waiting for the previous frame (offscreen: at most two on the GPU), not work.
         let landed = landing.elapsed();
-        self.shared_uploads.release();
         self.queue.take_waited();
         // The last frame, landed now, given up on the submit thread or not (#13624).
         if self.queue.copies_lost() {

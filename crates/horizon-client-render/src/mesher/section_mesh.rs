@@ -93,40 +93,6 @@ impl SectionMesh {
     /// boundary when shader packs with vertex displacement (e.g. waving foliage, water) are active.
     pub const BOUNDS_PAD: f32 = 0.5;
 
-    /// How many solid quads it has: a mesh the GPU made has them only packed.
-    pub fn solid_quads(&self) -> usize {
-        if self.solid.is_empty() {
-            self.sides.quads() as usize
-        } else {
-            self.solid.len() / 4
-        }
-    }
-    /// Finishes a mesh whose `quads` solid quads came sorted and packed (`packed`), as `sort_solid` does,
-    /// and already in the narrow layout when `narrowed`.
-    pub(crate) fn take_packed(
-        &mut self,
-        quads: u32,
-        ends: [u32; 14],
-        planes: [f32; 7],
-        narrowed: bool,
-    ) {
-        self.pack_translucent();
-        if quads == 0 {
-            return;
-        }
-        self.sides = Sides::sorted(ends, planes);
-        if meshlet::packing_meshlets() {
-            meshlet::build_section_meshlets_into(
-                &self.sides,
-                &[],
-                &self.packed,
-                &mut self.meshlets,
-            );
-        }
-        self.narrow = narrowed
-            || narrow::narrowing() && narrow::narrow(&mut self.packed, quads as usize, &[]);
-    }
-
     /// Retain geometry capacity after an upload, but none of its old contents.
     pub fn clear(&mut self) {
         self.solid.clear();
@@ -136,7 +102,6 @@ impl SectionMesh {
         self.solid_looks.clear();
         self.translucent_looks.clear();
         self.packed.clear();
-        self.shared = None;
         self.meshlets.clear();
         self.packed_far = false;
         self.narrow = false;
@@ -257,10 +222,6 @@ impl SectionMesh {
             };
             self.narrow_sourced = self.narrow && !sources.is_empty();
         }
-        self.pack_translucent();
-    }
-    /// The translucent quads' records; a shader pack draws their vertices.
-    fn pack_translucent(&mut self) {
         self.translucent_packed.clear();
         if narrow::narrowing() {
             fluid_records::pack_sourced(

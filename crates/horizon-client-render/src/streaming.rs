@@ -59,7 +59,6 @@ mod forced_ring;
 mod generation_scan;
 pub mod gpu_batches;
 mod gpu_light;
-mod gpu_mesh;
 pub mod immediate_mesh;
 mod job_order;
 mod light_backlog;
@@ -367,7 +366,6 @@ pub struct Streaming {
     pub mesh: bool,
     /// Where the GPU's compiled shaders are kept and whether to compare, if it is on.
     gpu: Option<(std::path::PathBuf, bool)>,
-    mesh_wave: gpu_mesh::Wave,
     /// The pregeneration band (`set_band`).
     band: Option<Band>,
     /// The columns and the next row the band's decoration ranks were given
@@ -409,12 +407,10 @@ impl Streaming {
         ));
         Self::with_workers(generator, context, threads, workers)
     }
-    /// Lights new columns and meshes sections on the GPU, whichever of them this level does, from when it is
-    /// ready (docs/gpu-chunk-loading.md), or says in the log why not. `folder` is where compiled shaders
+    /// Lights new columns on the GPU from when it is ready (docs/gpu-chunk-loading.md), or says in the log why not. `folder` is where compiled shaders
     /// are kept. With `compare`, the CPU does it all too, and its results are used.
     pub fn use_gpu(&mut self, folder: &std::path::Path, compare: bool) {
         self.gpu = Some((folder.into(), compare));
-        self.mesh_on_gpu();
         if !self.remote && horizon_gpu_compute::does("light") {
             let tables = self.shared.context.read().unwrap().light.clone();
             match gpu_light::GpuLight::open(&tables, folder.into(), compare) {
@@ -423,40 +419,16 @@ impl Streaming {
             }
         }
     }
-    /// The level's face shading, which a client may learn after [`Streaming::use_gpu`]: the GPU's
-    /// mesher shades by the one it was opened with.
-    pub fn set_nether_shading(&mut self, nether: bool) {
-        if std::mem::replace(&mut self.nether_shading, nether) != nether {
-            self.mesh_on_gpu();
-        }
-    }
     /// Whether the level loads chunks on the GPU, as far as that can.
     pub fn uses_gpu(&self) -> bool {
         self.gpu.is_some()
     }
-    /// Whether the level has a running GPU light or mesh program.
+    /// Whether the level has a running GPU light program.
     pub fn on_gpu(&self) -> bool {
         self.shared
             .gpu_light
             .get()
             .is_some_and(gpu_light::GpuLight::is_open)
-            || self.shared.gpu_mesher().is_some_and(|gpu| gpu.is_open())
-    }
-    fn mesh_on_gpu(&self) {
-        let Some((folder, compare)) = &self.gpu else {
-            return;
-        };
-        let context = self.shared.context.read().unwrap().clone();
-        let mut gpu = None;
-        if self.mesh && horizon_gpu_compute::does("mesh") {
-            let nether = self.nether_shading;
-            match gpu_mesh::GpuMesher::open(&context, nether, folder.clone(), *compare) {
-                Ok(new) => gpu = Some(Arc::new(new)),
-                Err(why) => log::info!("Horizon: no meshing on the GPU: {why}"),
-            }
-        }
-        // Dropped without the lock: it waits for its last batch.
-        let _old = std::mem::replace(&mut *self.shared.gpu_mesher.write().unwrap(), gpu);
     }
     fn with_workers<G: ChunkGenerator>(
         generator: Arc<G>,
@@ -629,7 +601,6 @@ impl Streaming {
             forced_cover: None,
             mesh: true,
             gpu: None,
-            mesh_wave: Default::default(),
             band: None,
             band_ranked: None,
             immediate_faces: None,
@@ -799,7 +770,6 @@ impl Streaming {
     pub fn reload_resources(&mut self, world: &mut World, context: Arc<WorkerContext>) {
         world.mesh_reads_two_above = context.render.connected.reads_two_above();
         *self.shared.context.write().unwrap() = context;
-        self.mesh_on_gpu();
         self.reload_sections(world);
     }
     /// `LevelExtractor.allChanged`: discard mesh work made before the reload and

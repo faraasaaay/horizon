@@ -918,10 +918,6 @@ impl Streaming {
         const MESHES_PER_WORKER: usize = 32;
         const REFILL_LIMIT: usize = 4 * MESHES_PER_WORKER;
         let usual = workers * MESHES_PER_WORKER;
-        let usual = match self.shared.gpu_mesher() {
-            Some(gpu) if gpu.is_open() => usual.max(gpu_mesh::ROOM),
-            _ => usual,
-        };
         let held = self.meshing.len() + self.upload_backlog;
         let mut room = usual.saturating_sub(held);
         // A single worker can finish 32 cheap meshes long before the next
@@ -1054,10 +1050,8 @@ impl Streaming {
                 &mut batch,
             );
             self.meshed_total += resolved as u64;
-            let on_cpu = !self.mesh_wave.goes_on(now, submitted);
             for job in &mut batch {
                 if let Job::Mesh(x, _, z, .., settings) = &mut job.job {
-                    settings.on_cpu = on_cpu;
                     settings.distant =
                         self.distant_detail
                             .assign(self.center, &self.alias, (*x, *z));

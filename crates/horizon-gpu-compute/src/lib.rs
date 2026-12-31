@@ -1,4 +1,4 @@
-//! Compute shaders beside the renderer: whole jobs of the game (terrain, light, meshes) that a GPU does
+//! Compute shaders beside the renderer: whole jobs of the game (terrain, light, saves) that a GPU does
 //! as the CPU would, bit for bit. They run on a Vulkan device of their own and its compute-only queues, so
 //! the game's rendering keeps its queue, and any graphics API can draw meanwhile.
 //!
@@ -14,8 +14,6 @@ mod proof;
 mod sample;
 pub use proof::ProgramProof;
 pub use sample::{is_sampled, sampled_of};
-#[cfg(any(target_os = "linux", windows))]
-mod shared;
 pub mod spirv;
 use std::sync::atomic::AtomicU32;
 #[cfg(not(any(target_os = "linux", windows)))]
@@ -24,16 +22,14 @@ mod unsupported;
 #[cfg(any(target_os = "linux", windows))]
 pub use gpu::Gpu;
 #[cfg(any(target_os = "linux", windows))]
-pub use kit::{Elsewhere, Frame, Kit};
+pub use kit::{Frame, Kit};
 pub use program::{Groups, Memory, Program, Step};
-#[cfg(any(target_os = "linux", windows))]
-pub use shared::{Block, Shared};
 #[cfg(not(any(target_os = "linux", windows)))]
-pub use unsupported::{Block, Elsewhere, Frame, Gpu, Kit, Shared};
+pub use unsupported::{Frame, Gpu, Kit};
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
-/// Whether the game may do `stage` (`terrain`, `light`, `mesh` or `saves`) on the GPU: all of them, but for a
+/// Whether the game may do `stage` (`terrain`, `light` or `saves`) on the GPU: all of them, but for a
 /// developer who lists some in `HORIZON_GPU_STAGES`, to see what each is worth.
 pub fn does(stage: &str) -> bool {
     std::env::var("HORIZON_GPU_STAGES").map_or(true, |stages| stages.split(',').any(|s| s == stage))

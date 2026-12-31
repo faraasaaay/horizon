@@ -9,8 +9,6 @@ pub use block_layers::BlockLayerTable;
 pub use mod_api::client::mesher::TintSource;
 mod fluid;
 pub mod fluid_records;
-#[doc(hidden)]
-pub mod gpu_tables;
 pub mod greedy_policy;
 mod leaf_culling;
 mod lighting;
@@ -48,7 +46,6 @@ pub use mod_tint::{
     ModTintValues, has_custom_block_tint_sources, register_block_tint_sources,
     register_color_resolvers,
 };
-pub(crate) use sides::grouping;
 #[cfg(test)]
 pub(crate) use sides::sort_tinted;
 pub use sides::{Part, Sides, group_parts};
@@ -81,28 +78,6 @@ pub(crate) fn merges_faces() -> bool {
 
 include!("mesher/vertex.rs");
 
-/// Slots of six words in host-visible memory (`horizon_gpu_compute::Shared`).
-#[derive(Clone)]
-pub struct SharedSlots {
-    pub block: Arc<horizon_gpu_compute::Block>,
-    /// The first of them in the block, and how many.
-    pub at: u32,
-    pub slots: u32,
-    /// In check mode, the bytes the renderer's copy of them has to hold.
-    pub expect: Option<Arc<[u8]>>,
-}
-
-impl SharedSlots {
-    /// A copy of them, for who reads a mesh's records on the CPU.
-    pub fn read(&self) -> Vec<[u32; 6]> {
-        let words = &self.block.words()[self.at as usize * 6..][..self.slots as usize * 6];
-        (words.as_chunks::<6>().0.iter())
-            .map(|w| std::array::from_fn(|i| w[i].load(std::sync::atomic::Ordering::Relaxed)))
-            .collect()
-    }
-}
-
-#[derive(Clone)]
 pub struct SectionMesh {
     pub solid: Vec<TerrainVertex>,
     /// One source per quad when a shader pack meshes terrain; independent of its sprite
@@ -125,8 +100,6 @@ pub struct SectionMesh {
     /// `solid` in the compact layout (`packed`), when the renderer reads it and it is
     /// smaller; empty otherwise. Made by `sort_solid`.
     pub packed: Vec<[u32; 6]>,
-    /// `packed`'s slots while they are still where the GPU's mesher left them; `packed` is empty then.
-    pub shared: Option<SharedSlots>,
     /// `packed` is in the narrow form (`narrow`).
     pub narrow: bool,
     /// The narrow records carry each quad's source (`narrow::source_quads`).
@@ -181,7 +154,6 @@ impl Default for SectionMesh {
             solid_looks: Vec::new(),
             translucent_looks: Vec::new(),
             packed: Vec::new(),
-            shared: None,
             meshlets: Vec::new(),
             packed_far: false,
             narrow: false,

@@ -30,9 +30,7 @@ pub(super) fn section_distance_sq(origin: ((i32, i32), i32), key: (i32, i32, i32
 /// compact `packed` solid buffer (`24` bytes per record) when present,
 /// otherwise `solid` vertices, plus `translucent` vertices.
 pub fn upload_mesh_bytes(mesh: &SectionMesh) -> u64 {
-    let solid = if let Some(shared) = &mesh.shared {
-        u64::from(shared.slots).saturating_mul(std::mem::size_of::<[u32; 6]>() as u64)
-    } else if !mesh.packed.is_empty() {
+    let solid = if !mesh.packed.is_empty() {
         (mesh.packed.len() as u64).saturating_mul(std::mem::size_of::<[u32; 6]>() as u64)
     } else {
         (mesh.solid.len() as u64)

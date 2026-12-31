@@ -287,9 +287,8 @@ impl Game<'_> {
         self.apply_settings();
         let facts = self.dimension_type_of(dim);
         self.streaming.sky_light = facts.height.has_skylight;
-        self.streaming.set_nether_shading(
-            facts.cardinal_light == horizon_world::dimension_type::CardinalLight::Nether,
-        );
+        self.streaming.nether_shading =
+            facts.cardinal_light == horizon_world::dimension_type::CardinalLight::Nether;
         drop(install_step);
         startup::time("open.world_state", || self.load_world_state())?;
         self.native_world_opened(dim);

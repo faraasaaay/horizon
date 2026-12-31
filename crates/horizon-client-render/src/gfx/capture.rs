@@ -73,9 +73,7 @@ fn copy(mesh: &SectionMesh) -> SectionMesh {
         sides: mesh.sides,
         translucent: mesh.translucent.clone(),
         translucent_sources: mesh.translucent_sources.clone(),
-        // A capture outlives the memory the GPU's mesher shares.
-        packed: (mesh.shared.as_ref()).map_or_else(|| mesh.packed.clone(), |s| s.read()),
-        shared: None,
+        packed: mesh.packed.clone(),
         meshlets: mesh.meshlets.clone(),
         packed_far: mesh.packed_far,
         narrow: mesh.narrow,

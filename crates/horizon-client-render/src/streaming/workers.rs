@@ -38,8 +38,6 @@ pub(super) struct MeshSettings {
     pub(super) defer: bool,
     /// Meshed with less detail ([`DistantDetail`]).
     pub(super) distant: bool,
-    /// A worker must mesh it: the GPU gave it back, or there are too few to be worth a batch.
-    pub(super) on_cpu: bool,
     /// Distant sections may be merged: every reader of the mesh takes merged quads.
     pub(super) merge_distant: bool,
     /// Lit flat and merged (Simplify Lighting Past).
@@ -66,8 +64,6 @@ pub(super) enum Job {
     Light(i32, i32, Box<Region>, u64, bool),
     /// A column the GPU lit, or gave back: what to call on a worker for its light.
     Lit(Box<dyn FnOnce() -> Done + Send>),
-    /// A section the GPU meshed: what to call on a worker for its mesh.
-    Meshed(Box<dyn FnOnce(&Shared) -> Done + Send>),
     /// Four columns to light, each with its sequence, and the square around them.
     LightFour([((i32, i32), u64); 4], Box<light_four::Square>, bool),
     Mesh(
@@ -187,9 +183,7 @@ pub(super) struct Shared {
     /// What meshing reads (block models and sprites), swapped when resource
     /// packs reload; each mesh job takes the current one.
     pub(super) context: RwLock<Arc<WorkerContext>>,
-    /// Meshes sections and lights new columns on the GPU, if it is on ([`Streaming::use_gpu`]).
-    /// Another one with every context, whose tables it has.
-    pub(super) gpu_mesher: RwLock<Option<Arc<gpu_mesh::GpuMesher>>>,
+    /// Lights new columns on the GPU, if it is on ([`Streaming::use_gpu`]).
     pub(super) gpu_light: std::sync::OnceLock<gpu_light::GpuLight>,
     pub(super) chain: decoration_chain::Chain,
     pub(super) done: Mailbox,
@@ -211,7 +205,6 @@ impl Shared {
         Self {
             queue: Mutex::default(),
             context: RwLock::new(context),
-            gpu_mesher: Default::default(),
             gpu_light: Default::default(),
             chain: Default::default(),
             done: Mailbox::default(),
@@ -220,9 +213,6 @@ impl Shared {
             crashed: std::sync::atomic::AtomicBool::new(false),
             emergency: std::sync::OnceLock::new(),
         }
-    }
-    pub(super) fn gpu_mesher(&self) -> Option<Arc<gpu_mesh::GpuMesher>> {
-        self.gpu_mesher.read().unwrap().clone()
     }
 }
 
@@ -453,7 +443,6 @@ impl<G: ChunkGenerator> Source for Jobs<G> {
                 Job::Light(..) | Job::LightFour(..) => 4,
                 Job::Lit(..) => 8,
                 Job::Mesh(..) => 5,
-                Job::Meshed(..) => 9,
                 _ => 6,
             };
             // The other jobs (saves, light views, freed meshes) are many and short: counted, not
@@ -472,7 +461,6 @@ impl<G: ChunkGenerator> Source for Jobs<G> {
             Job::Light(..) | Job::LightFour(..) => "stream.light",
             Job::Lit(..) => "stream.light",
             Job::Mesh(..) => "stream.mesh",
-            Job::Meshed(..) => "stream.mesh",
             _ => "stream.other",
         });
         let (priority, at, bias, order) = (job.priority, job.at, job.bias, job.order);
@@ -681,24 +669,11 @@ impl<G: ChunkGenerator> Jobs<G> {
                 Done::Lit(x, z, light_chunk(&borrow(&region), light, sky), seq)
             }
             Job::Lit(finish) => finish(),
-            Job::Meshed(finish) => finish(shared),
             Job::LightFour(columns, region, sky) => {
                 Done::LitFour(columns, light_four::light_four(&region, light, sky))
             }
             Job::Mesh(x, sy, z, region, model_data, seq, settings) => {
                 let context = shared.context.read().unwrap().clone();
-                if gpu_mesh::mesh_later(
-                    shared,
-                    &context,
-                    (x, sy, z),
-                    &region,
-                    &model_data,
-                    seq,
-                    &settings,
-                    again,
-                ) {
-                    return None;
-                }
                 let recycled = shared.meshes.lock().unwrap().take();
                 let mesh = mesh_section(
                     &context,

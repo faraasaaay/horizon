@@ -262,11 +262,6 @@ const fn fluid_shade(nether: bool, shader_pack_lighting: bool, face: Direction) 
     }
 }
 
-/// A level's quantized shades by `Direction`, for a GPU table.
-pub(super) fn quantized_shades(nether: bool) -> [f32; 6] {
-    Direction::ALL.map(|d| fluid_shade(nether, false, d).quantized)
-}
-
 /// A pack interpolates light across a water top. Give touching surfaces the same
 /// light at shared corners, keeping dry land out of the average. Two diagonally
 /// touching pools with dry banks between them don't light each other.

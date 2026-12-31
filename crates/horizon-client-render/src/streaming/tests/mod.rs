@@ -1784,7 +1784,6 @@ fn air_mesh_settings() -> MeshSettings {
         leaf_culling: LeafCullingMode::Off,
         defer: false,
         distant: false,
-        on_cpu: false,
         merge_distant: false,
         flat_light: false,
     }

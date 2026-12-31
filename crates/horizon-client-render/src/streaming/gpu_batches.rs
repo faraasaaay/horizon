@@ -1,5 +1,5 @@
 //! Jobs of the workers that a GPU does many at a time (docs/gpu-chunk-loading.md): `gpu_light` lights
-//! columns, `gpu_mesh` meshes sections. A worker whose turn it is to do such a job adds it to the batch
+//! columns. A worker whose turn it is to do such a job adds it to the batch
 //! being filled instead; a thread of its own runs the batches, one after the other, and a worker then turns
 //! what came back into the job's result. The CPU does whatever finds no batch with room, all of a batch
 //! that failed, and everything while the shaders are being compiled or after an error.
@@ -447,9 +447,6 @@ impl<W: Work> Made<W> {
     }
     pub fn more(&self) -> &W::Results {
         &self.results.more
-    }
-    pub fn work(&self) -> &W {
-        &self.results.lent.shared.work
     }
     /// Whether the job, of column `x` `z`, must be done on the CPU too: its result is then the one to use,
     /// and [`Self::compared`] is told whether they are the same.

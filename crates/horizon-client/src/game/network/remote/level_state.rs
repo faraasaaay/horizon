@@ -330,9 +330,6 @@ impl Game<'_> {
             );
             streaming.remote = true;
             streaming.radius = self.streaming.radius;
-            if let Some((folder, compare)) = self.settings.gpu_chunk_loading() {
-                streaming.use_gpu(&folder, compare);
-            }
             self.streaming = streaming;
             let (time, day) = (self.world.game_time, self.world.day_time);
             self.reset_client_world(biome_seed.unwrap_or(0));
@@ -394,8 +391,7 @@ impl Game<'_> {
             .as_ref()
             .is_none_or(|r| r.dimension.has_skylight);
         self.streaming.sky_light = has_sky;
-        let nether = self.nether_lighting();
-        self.streaming.set_nether_shading(nether);
+        self.streaming.nether_shading = self.nether_lighting();
         // An older server's seed is already the hashed one its client's BiomeManager holds; a
         // 26.4 server's chunks hold a biome per block, which no zoom reads.
         self.streaming.biome_zoom = horizon_core::biome::BiomeZoom::new(biome_seed.unwrap_or(0));

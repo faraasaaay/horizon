@@ -99,7 +99,7 @@ impl Renderer {
         if drawn {
             self.upload_retries.uploaded(key);
         } else {
-            let quads = (mesh.solid_quads() + mesh.translucent.len() / 4) as u32;
+            let quads = ((mesh.solid.len() + mesh.translucent.len()) / 4) as u32;
             self.upload_retries.refused(key, Instant::now(), quads);
         }
         self.after_mesh(key, &facts, section, fading);
@@ -182,7 +182,7 @@ impl Renderer {
         }
     }
     pub(super) fn upload_mesh(&mut self, mesh: &SectionMesh, uv_steps: u16) -> Option<SectionGpu> {
-        let solid = mesh.solid_quads() as u32;
+        let solid = (mesh.solid.len() / 4) as u32;
         let translucent = (mesh.translucent.len() / 4) as u32;
         if solid + translucent == 0 {
             return None;
@@ -212,14 +212,7 @@ impl Renderer {
         let pack =
             self.pack_post.as_ref().is_some_and(|p| p.1.is_some()) || self.pack_loading.is_some();
         let [packed, water] = self.terrain_encoding.record_uploads(mesh, pack_sources);
-        // The GPU meshes without vertices (`streaming::gpu_mesh`): a mesh it made before the
-        // layout changed is refused, and meshed again.
-        if solid > 0 && !packed && mesh.solid.is_empty() {
-            return None;
-        }
-        let solid_slots = if let Some(shared) = mesh.shared.as_ref().filter(|_| packed) {
-            u64::from(shared.slots)
-        } else if packed {
+        let solid_slots = if packed {
             mesh.packed.len() as u64
         } else {
             mesh.solid.len() as u64
@@ -419,18 +412,6 @@ impl Renderer {
                 );
             }
         }
-        if let Some(shared) = mesh.shared.as_ref().filter(|_| packed) {
-            self.uploaded_bytes += solid_slots * stride;
-            self.section_copy_bytes += solid_slots * stride;
-            self.shared_uploads.upload(
-                &self.device,
-                &mut self.section_uploads,
-                encoder,
-                self.arena.buffer(page),
-                start * stride,
-                shared,
-            );
-        }
         if self.section_copy_bytes >= SECTION_COPY_LIMIT
             && let Some(copies) = self.take_section_copies()
         {
@@ -478,7 +459,6 @@ impl Renderer {
     /// The section copies recorded since the last submission, closed.
     pub(super) fn take_section_copies(&mut self) -> Option<wgpu::CommandBuffer> {
         let encoder = self.section_copies.take()?;
-        self.shared_uploads.take();
         self.section_copy_bytes = 0;
         self.section_uploads.finish(&encoder);
         Some(encoder.finish())
@@ -1048,7 +1028,6 @@ impl Renderer {
     /// alone: the world stays, and every buffer it fills again keeps its room.
     pub fn release_world_memory(&mut self, layout: crate::chunk::ColumnLayout) {
         self.clear_sections(layout);
-        self.shared_uploads = Default::default();
         // `Occlusion::clear` parks the graph it dropped in `spare`, and `shrink_to_fit`
         // leaves that and the queue at the peak view's size: a world that left has
         // neither. `clear_sections` replaces it this way only on a layout change.
