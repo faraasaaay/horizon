@@ -1,0 +1,5 @@
+ids = ["call:Backend::player_anti_xray_active", "call:ClientHost::set_experience_bar_pinned", "call:ClientHost::swap_chest_armor", "handle:PlayerRef::anti_xray_active", "method:prelude::ClientViewClientHost::set_experience_bar_pinned", "method:prelude::PlayersClientHost::swap_chest_armor"]
+why = "Removes three shortcuts for things the general API already does (tools/mod_api_retired.txt)."
+migrate = "swap_chest_armor: click the slots with menu_click. set_experience_bar_pinned: set HudStatusLayout::contextual_bar in the hud_status_layout hook. anti_xray_active: the mod that selects a terrain view tracks it."
+breaks_published = "Mods that call one of the removed methods stop compiling until they use the general call."
+refuses_wasm = "A built wasm mod that names one of these calls in its uses table, or that has no uses table and imports one, is refused at load."

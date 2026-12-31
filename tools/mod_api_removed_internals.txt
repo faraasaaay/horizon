@@ -3644,3 +3644,8 @@ horizon_client::game::state_digest::tape_write_report  kind=fn  cfg=feature = "s
 horizon_client::game::state_digest::tick0_unserved  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::uuid_string  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::vec3  kind=fn  cfg=feature = "state-digest"  #32291
+horizon_client::game::Game<'_>::experience_bar_pins  #32344
+horizon_client::game::native_client_session::Game<'_>::swap_chest_armor  #32344
+horizon_client::game::native_hooks::contextual_bar::Game<'_>::experience_bar_pinned  #32344
+horizon_client::game::native_hooks::contextual_bar::Game<'_>::set_experience_bar_pinned  #32344
+horizon_client::game::native_player_visibility::Game<'_>::player_anti_xray_active  #32344

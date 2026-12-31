@@ -1,3 +1,9 @@
 # Published mod API that has been removed (docs/design/mod-api/lifecycle.md#retiring-published-api). Each line is
 # `item <surface id>` or `call <call key>`, then `#<issue or PR>`, then what replaces it, two spaces apart. CI
 # refuses any other removal, and a line whose entry still exists. A retired call key is never used for another call.
+call Backend::player_anti_xray_active  #32344  The mod that selects a terrain view tracks it itself
+call ClientHost::set_experience_bar_pinned  #32344  The hud_status_layout hook, which chooses the contextual bar
+call ClientHost::swap_chest_armor  #32344  menu_click on the player's inventory menu
+item handle:PlayerRef::anti_xray_active  #32344  The mod that selects a terrain view tracks it itself
+item method:prelude::ClientViewClientHost::set_experience_bar_pinned  #32344  The hud_status_layout hook, which chooses the contextual bar
+item method:prelude::PlayersClientHost::swap_chest_armor  #32344  menu_click on the player's inventory menu
