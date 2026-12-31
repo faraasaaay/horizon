@@ -90,10 +90,11 @@ python3 tools/gpu_shaders.py --check    # whether each .spv is made of its sourc
 In the real game only. `HORIZON_CHECK_GPU_CHUNKS=1` compares everything the GPU makes with the CPU's and logs what
 differs; load times come from the game after a teleport to fresh terrain.
 
-When two saves differ, repeat the run with GPU Chunk Loading off. For example, on seed `1234` after
-`/pregen start 400 square 50000 50000` in the Overworld, the air block at `50175 13 49951` sometimes saved with
-block light 1 and sometimes 0. This happened on CPU-only main (`5b9b9158449`) with the same blocks and light 0
-at all six neighbours. Compare the light at generation time as well as the saved chunks. The cause is still unknown.
+When two saves differ, repeat the run with GPU Chunk Loading off, a few times. One difference is main's own: on seed
+`1234`, after `/pregen start 400 square 50000 50000` in the Overworld, the air at `50175 13 49951` should have block light
+0, but the CPU can save a leftover 1 there that no block explains. Main (`978da9b5399`) did so in 12 of 12 worlds. With
+the CPU changes of #32483 it was right in 3 of 11, and one of the other 8 had a leftover 2 at `50175 13 49952`. The two
+worlds made with the setting on were right. It was the only such light in the 2,401 chunks counted. The cause is still unknown.
 
 Where the shaders are fast enough to change what is ready first, one more thing varies: decoration depends on the order
 chunks are decorated in, as vanilla's does ([Decoration order](world-generation.md#decoration-order)). `/pregen` keeps a fixed order, so
@@ -103,6 +104,10 @@ are not the cause. `tools/decoration_replay.py` decorates such a view again on t
 runs differ from their replay by the same amount (15,906 blocks on, 15,869 off), all of it water, lava, leaves, fences and
 gravel that the running game changed afterwards. The chunks saved half-made, before the game could change them, match the replay exactly. The
 `decorated_region` harness compares views left early with vanilla.
+
+A Nether fortress is saved with a flag for each chest it still has to place. It changes when the chunk of the chest is
+decorated, so its value depends on whether the fortress's own chunk was saved before that. With the setting on, more of them can
+say "placed"; both values occur with it off too, and the chests are the same.
 
 For throughput, run [`/pregen`](pregeneration.md) and look at two rates. The one it reports counts chunks *made*; the
 last ones are still on their way to the disk then, so also count until the last region write. For each run:
@@ -114,7 +119,23 @@ last ones are still on their way to the disk then, so also count until the last 
 
 ### Current figures
 
-This version is being measured again; the figures follow here.
+2026-12-31, `76c3a871aa2` against main `978da9b5399`, Ryzen 5 5600X, RTX 4060, Linux, `fast` profile. Medians, the builds taking
+turns; five rounds for `/pregen`, three for the rest.
+
+| | Main | Off | On |
+| --- | ---: | ---: | ---: |
+| `/pregen`, 40,401 chunks: saved chunks a second | 1,791 | 1,857 | 4,903 |
+| Render distance 32: teleport to new terrain, two places | 3.83 / 5.36 s | 3.80 / 5.15 s | 1.81 / 2.30 s |
+| Flying: average / 1% low FPS | 805 / 297 | 811 / 283 | 814 / 295 |
+| At rest: average / 1% low FPS | 1,069 / 610 | 1,066 / 610 | 1,059 / 601 |
+| Peak RAM (`VmHWM`) | 1,164 MB | 1,158 MB | 1,537 MB |
+| Peak video memory over idle | 526 MB | 521 MB | 857 MB |
+| Render distance 64: teleport to new terrain, two places | not measured | 16.4 / 19.9 s | 6.9 / 7.8 s |
+| Peak RAM (`VmHWM`) | not measured | 1,888 MB | 2,427 MB |
+| Peak video memory over idle | not measured | 1,082 MB | 1,419 MB |
+
+The five `/pregen` runs with it on: 4,735, 4,792, 4,903, 4,904 and 4,969. Runs during which other programs took over half a core,
+or a game was played, were repeated; the seven of those with it on had a median of 4,731 and a lowest of 4,470.
 
 ### Each stage by itself
 
@@ -143,7 +164,14 @@ Runs of 160,801 chunks used to vary from 3,950 to 5,814 saved chunks a second. T
 stood still in the kernel (`jbd2_log_wait_commit`). The first chunk of a new region file synced the region folder, which on
 ext4 commits the journal and first writes out everything the system still holds back. In one run that was 4.5 s, 1.8 s of it in
 one piece, and the server waits too once 4,096 writes are under way. With the world in RAM the waits were gone. A new file's folder now waits for the world's next
-flush, unless `sync-chunk-writes` is on. Paired runs with and without this are being measured.
+flush, unless `sync-chunk-writes` is on.
+
+Runs in turn with it on, saved chunks a second:
+
+| | Runs, in order | Median |
+| --- | --- | ---: |
+| Folder synced at once | 5,709 / 4,495 / 4,906 / 5,526 / 4,967 | 4,967 |
+| Left to the flush | 5,707 / 5,771 / 5,854 / 5,834 / 5,769 | 5,771 |
 
 ### What each change did
 
