@@ -14,7 +14,6 @@ r.block_entity_capability(&ITEMS, &pipe, |_, at| {
 Here, `PipeItems` is your implementation of `ResourceHandler<ItemResource>`. Its `BlockSide` context
 contains the level, position and requested side. Return `None` to let another provider answer.
 This registration corresponds to NeoForge's `RegisterCapabilitiesEvent`.
-For blocks that transmit rotation, see [Connect machines with a shaft](../how-to/world/kinetic-networks.md).
 
 ## Register and look up providers
 
@@ -100,10 +99,8 @@ capabilities. The game's default `horizon:storage` handler is the by-kind adapte
 `horizon:items`, and `horizon:energy_long` adapts `horizon:energy` as a fallback when its own
 providers do not answer, so both pairs are marked together. A mod can still provide `horizon:storage`
 directly, including where no `horizon:items` provider exists, and each energy key can answer through
-its own provider, so neither pair is guaranteed to reach the same access. `horizon:kinetic` stays unmarked: forwarding a kinetic query joins a
-rotation network whose speed, stress and direction belong to the component the query lands on, so
-that mark is left to the mod that defines the network. The defining mod of any other capability
-can call `r.set_capability_proxyable(&KEY, true)` to declare that requests can safely be forwarded
+its own provider, so neither pair is guaranteed to reach the same access. The defining mod of any other
+capability can call `r.set_capability_proxyable(&KEY, true)` to declare that requests can safely be forwarded
 to other blocks, or explicitly mark `false` when forwarding is unsafe. Repeating the same explicit
 value, including from another mod, is allowed; an opposite explicit value refuses registration
 rather than letting the last writer win. That includes a mod marking a built-in transfer

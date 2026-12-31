@@ -17,7 +17,7 @@ mod v3 {
         EnergyHandler(Block<dyn EnergyHandler>),
         ResourceHandlerFluidResource(Block<dyn ResourceHandler<FluidResource>>),
         ItemStorage(Block<dyn ItemStorage>),
-        KineticHandler(Block<dyn KineticHandler>),
+        KineticHandler(crate::wire::wire_handlers::RetiredKineticProvider),
         Own(OwnProvider),
     }
     #[derive(horizon_mod_api_macros::Wire)]
@@ -55,7 +55,7 @@ mod v4 {
         LongEnergyHandler(Block<dyn LongEnergyHandler>),
         ResourceHandlerFluidResource(Block<dyn ResourceHandler<FluidResource>>),
         ItemStorage(Block<dyn ItemStorage>),
-        KineticHandler(Block<dyn KineticHandler>),
+        KineticHandler(crate::wire::wire_handlers::RetiredKineticProvider),
         Own(OwnProvider),
     }
     #[derive(horizon_mod_api_macros::Wire)]

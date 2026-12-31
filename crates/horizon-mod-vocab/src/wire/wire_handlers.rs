@@ -89,7 +89,6 @@ handler!(dyn ExtensionHandler, "ExtensionHandler");
 handler!(dyn BlockExtensionProvider, "BlockExtensionProvider");
 handler!(dyn ItemExtensionProvider, "ItemExtensionProvider");
 handler!(dyn EntityExtensionProvider, "EntityExtensionProvider");
-handler!(dyn KineticHandler, "KineticHandler");
 handler!(dyn ItemStorage, "ItemStorage");
 handler!(
     dyn BlockCapabilityProvider<dyn ResourceHandler<ItemResource>>,
@@ -106,10 +105,6 @@ handler!(
 handler!(
     dyn BlockCapabilityProvider<dyn LongEnergyHandler>,
     "BlockCapabilityProvider<dyn LongEnergyHandler>"
-);
-handler!(
-    dyn BlockCapabilityProvider<dyn KineticHandler>,
-    "BlockCapabilityProvider<dyn KineticHandler>"
 );
 handler!(
     dyn BlockCapabilityProvider<dyn ItemStorage>,
@@ -156,3 +151,27 @@ handler!(
     "EntityCapabilityProvider<dyn LongEnergyHandler, Option<Direction>>"
 );
 arc_handler!(dyn std::any::Any + Send + Sync, "Any");
+
+/// The block provider case of the removed kinetic networks. A wire case is its position, so the case
+/// stays, laid out as before, and every case after it keeps its number. Nothing makes one, and a mod
+/// built with kinetic networks that sends one is refused.
+// hidden: named by the generated `BlockProviderOf`.
+#[doc(hidden)]
+#[derive(Clone)]
+pub enum RetiredKineticProvider {}
+
+impl Wire for RetiredKineticProvider {
+    const LAYOUT_SEED: u64 =
+        crate::wire::layout_name("Arc<dyn BlockCapabilityProvider<dyn KineticHandler>>");
+    const MIN: usize = 8;
+    fn layout(_: &mut Vec<&'static str>) -> u64 {
+        crate::wire::reached_resource();
+        Self::LAYOUT_SEED
+    }
+    fn put(&self, _: &mut Writer) {
+        match *self {}
+    }
+    fn take(_: &mut Reader<'_>) -> Result<Self, WireError> {
+        Err(WireError::Invalid("kinetic networks were removed"))
+    }
+}

@@ -1,0 +1,5 @@
+ids = ["capability:horizon:kinetic", "fn:kinetic_graph_at", "fn:kinetic_info_at", "fn:kinetic_speed_at", "trait:KineticHandler", "type:FixedKineticHandler", "type:KineticGraph", "type:KineticInfo", "type:KineticKind", "type:KineticLink", "type:KineticLinkError", "type:KineticNode", "type:BlockProviderOf.KineticHandler", "type:BlockProviderOf"]
+why = "Kinetic networks are one mod family's rules (#32397): a proposal to move them out of the mod API."
+migrate = "Move the network into a library mod: its own block capability and graph, shared by the mods that must turn each other."
+breaks_published = "Published SDKs have KINETIC, KineticHandler and KineticGraph; a mod that names one no longer compiles."
+refuses_wasm = "A wasm mod whose source calls a kinetic handler is refused, and so is one without a uses.json that imports it. Mods that only carry the calls from their SDK still load."

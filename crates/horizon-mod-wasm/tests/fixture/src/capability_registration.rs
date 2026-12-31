@@ -197,7 +197,6 @@ pub fn started(host: &mut dyn ServerHost) {
     assert!(mod_api::ENERGY.is_proxyable(host));
     assert!(mod_api::ENERGY_LONG.is_proxyable(host));
     assert!(mod_api::STORAGE.is_proxyable(host));
-    assert!(!mod_api::KINETIC.is_proxyable(host));
     assert!(!mod_api::block_capability_proxyable(host, BLOCK.name));
     assert!(mod_api::block_capability_proxyable(host, PROXY.name));
     assert!(!mod_api::block_capability_proxyable(host, NON_PROXY.name));

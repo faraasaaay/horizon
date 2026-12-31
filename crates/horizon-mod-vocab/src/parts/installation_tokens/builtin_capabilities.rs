@@ -7,8 +7,7 @@ pub fn builtin_block_capabilities() -> Vec<(&'static str, &'static str)> {
 /// The game's seed for a built-in block capability's proxy mark.
 ///
 /// `horizon:items`, `horizon:fluids`, `horizon:energy`, `horizon:energy_long` and
-/// `horizon:storage` arrive marked proxyable. Other built-ins, including `horizon:kinetic`,
-/// stay unmarked.
+/// `horizon:storage` arrive marked proxyable. Other built-ins stay unmarked.
 pub fn builtin_block_capability_proxyable(name: &str) -> Option<bool> {
     (name == crate::ITEMS.name
         || name == crate::FLUIDS.name

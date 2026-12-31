@@ -45,9 +45,7 @@ refuse to overwrite the only copy of a world. An unrecognized package cannot cou
 ## Moving a feature to a mod
 
 A `guidance` sentence can steer new authors toward an external library while existing API users
-continue working. For example, keep new gearbox rules and network simulation in a mod or library.
-The existing kinetic handler, network and wire calls remain supported. An add-on needs a way to
-interoperate with the same network before it can migrate.
+continue working. An add-on needs a way to interoperate with the same network before it can migrate.
 
 Deprecation is separate from the level. Add both `deprecated_since` (YYYY-MM-DD) and `replacement`
 (a concrete migration path, which can be a mod or library). Test the old path, the replacement,

@@ -548,12 +548,12 @@ mod extension_tests {
 }
 
 /// Built-in transfer capabilities arrive proxyable, matching the NeoForge default a
-/// forwarding block reads. `KINETIC` and a mod's own unmarked key stay false. A later
+/// forwarding block reads. A mod's own unmarked key stay false. A later
 /// `false` mark on a built-in contradicts the game's seed and refuses registration.
 #[cfg(test)]
 mod builtin_proxy_tests {
     use crate::{
-        CapabilityKey, ENERGY, ENERGY_LONG, FLUIDS, Hooks, Host, ITEMS, KINETIC, ModEntry,
+        CapabilityKey, ENERGY, ENERGY_LONG, FLUIDS, Hooks, Host, ITEMS, ModEntry,
         Registrar, RegistrationContext, STORAGE,
     };
 
@@ -580,9 +580,7 @@ mod builtin_proxy_tests {
         assert!(ENERGY.is_proxyable(host));
         assert!(ENERGY_LONG.is_proxyable(host));
         assert!(STORAGE.is_proxyable(host));
-        assert!(!KINETIC.is_proxyable(host));
         assert!(!UNMARKED.is_proxyable(host));
-        assert!(!crate::block_capability_proxyable(host, KINETIC.name));
         assert!(!crate::block_capability_proxyable(host, UNMARKED.name));
     }
 

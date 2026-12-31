@@ -194,10 +194,6 @@ fn compiled_guest_capability_registration_order_and_proxy_metadata() {
         }
         assert!(!mod_api::block_capability_proxyable(
             &host,
-            "horizon:kinetic"
-        ));
-        assert!(!mod_api::block_capability_proxyable(
-            &host,
             fixture::BLOCK.name
         ));
         assert!(mod_api::block_capability_proxyable(
