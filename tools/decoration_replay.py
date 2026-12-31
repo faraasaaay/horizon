@@ -38,8 +38,9 @@ def read_log(path):
     for line in Path(path).read_text().splitlines():
         streamer, kind, *rest = line.split()
         if kind == 'd':
-            orders[int(streamer)].append((int(rest[0]), int(rest[1])))
-    return orders
+            x, z, turn = map(int, rest)
+            orders[int(streamer)].append((turn, (x, z)))
+    return {streamer: [chunk for _, chunk in sorted(order)] for streamer, order in orders.items()}
 
 
 def pick(log, orders, streamer):

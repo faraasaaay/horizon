@@ -99,7 +99,7 @@ pub enum Done {
     /// decoration wrote into them.
     Decorated(i32, i32, Box<[Proto; 9]>, Vec<usize>, FinalWrites),
     /// A decoration of `Shared::chain`, and the proto chunks no other one there needs.
-    DecoratedNext(i32, i32, Vec<((i32, i32), Proto)>),
+    DecoratedNext(i32, i32, Vec<((i32, i32), Proto)>, u64),
     Lit(i32, i32, Vec<crate::chunk::Light>, u64),
     /// `Job::LightFour`'s columns and the light of each.
     LitFour([((i32, i32), u64); 4], Box<light_four::LitFour>),
@@ -580,7 +580,6 @@ impl<G: ChunkGenerator> Jobs<G> {
                     }
                 }
                 generator.decorate(&mut *worker, &mut region);
-                shared.decoration_log.decorated(x, z);
                 let mut writes = FinalWrites::default();
                 let blocks: [Vec<_>; 9] = std::array::from_fn(|n| {
                     finals.get(n).map_or_else(Vec::new, |(i, snapshot)| {
@@ -603,7 +602,7 @@ impl<G: ChunkGenerator> Jobs<G> {
             Job::DecorateNext(x, z) => {
                 let (keys, mut region) = shared.chain.start((x, z))?;
                 generator.decorate(&mut *worker, &mut region);
-                shared.decoration_log.decorated(x, z);
+                let turn = shared.decoration_log.turn();
                 let (free, ready) = shared.chain.end((x, z), keys, *region);
                 if !ready.is_empty() {
                     let mut queue = shared.queue.lock().unwrap();
@@ -619,7 +618,7 @@ impl<G: ChunkGenerator> Jobs<G> {
                 for _ in 1..ready.len() {
                     horizon_threads::jobs::pool().notify();
                 }
-                Done::DecoratedNext(x, z, free)
+                Done::DecoratedNext(x, z, free, turn)
             }
             Job::Finish(proto, (x, z), read, shared) => {
                 let (saved, unread) = if shared {

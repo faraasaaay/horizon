@@ -227,8 +227,8 @@ impl Streaming {
                 Done::Decorated(x, z, region, finals, writes) => {
                     self.receive_decorated(x, z, *region, finals, writes, world)
                 }
-                Done::DecoratedNext(x, z, protos) => {
-                    self.receive_decorated_next(x, z, protos, world);
+                Done::DecoratedNext(x, z, protos, turn) => {
+                    self.receive_decorated_next(x, z, protos, turn, world);
                 }
                 Done::Generated(chunk, read) => {
                     if let Some(chunk) = self.receive_generated(chunk, read, world) {
