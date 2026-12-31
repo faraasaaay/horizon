@@ -534,6 +534,12 @@ pub fn terrain(parts: &Parts<'_>) -> Result<Terrain, Error> {
             buffers,
             bind: BIND.to_vec(),
             steps: steps(&counts, SIZE),
+            seeded: vec!["rows", "permutations"],
+            data: graph
+                .settings()
+                .into_iter()
+                .chain(world.settings())
+                .collect(),
             frames: 1,
         },
         world,

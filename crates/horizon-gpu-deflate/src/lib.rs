@@ -123,6 +123,8 @@ fn program() -> Result<Program, Error> {
             "data", "pieces", "heads", "prev", "best", "hist", "sums", "codes", "emits", "bits",
         ],
         steps: find(1),
+        seeded: Vec::new(),
+        data: Vec::new(),
         frames: 1,
     })
 }

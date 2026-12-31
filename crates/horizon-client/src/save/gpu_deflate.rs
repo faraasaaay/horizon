@@ -18,6 +18,9 @@ impl SaveDir {
     /// Deflate this folder's chunk records on the GPU, with the compiled shaders kept in `folder`.
     /// Set before this folder saves.
     pub fn deflate_on_gpu(&mut self, folder: PathBuf) {
+        if !horizon_gpu_compute::does("saves") {
+            return;
+        }
         self.deflate_in_batches(Deflater::BATCH, move || {
             let gpu = Gpu::get(&folder).map_err(|error| error.to_string())?;
             let deflater = Deflater::open(&gpu).map_err(|error| error.to_string())?;

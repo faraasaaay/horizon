@@ -11,7 +11,9 @@ mod gpu;
 mod kit;
 mod program;
 mod proof;
+mod sample;
 pub use proof::ProgramProof;
+pub use sample::{is_sampled, sampled_of};
 #[cfg(any(target_os = "linux", windows))]
 mod shared;
 pub mod spirv;
@@ -30,6 +32,12 @@ pub use shared::{Block, Shared};
 pub use unsupported::{Block, Elsewhere, Frame, Gpu, Kit, Shared};
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
+
+/// Whether the game may do `stage` (`terrain`, `light`, `mesh` or `saves`) on the GPU: all of them, but for a
+/// developer who lists some in `HORIZON_GPU_STAGES`, to see what each is worth.
+pub fn does(stage: &str) -> bool {
+    std::env::var("HORIZON_GPU_STAGES").map_or(true, |stages| stages.split(',').any(|s| s == stage))
+}
 
 /// Copies into (or out of) mapped memory in one go: a relaxed access a word is never vectorized, and
 /// a batch's blocks are megabytes of them. `to` is as long as `from`.

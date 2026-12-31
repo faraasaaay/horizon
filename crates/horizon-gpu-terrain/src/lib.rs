@@ -10,7 +10,7 @@ mod world;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender};
 use horizon_core::position::ChunkPos;
-use horizon_gpu_compute::{Frame, Gpu, Kit, Step};
+use horizon_gpu_compute::{Frame, Gpu, Kit, Step, is_sampled, sampled_of};
 use horizon_world::{
     registry::BlockStateId,
     worldgen::generator::{
@@ -512,8 +512,10 @@ impl GpuTerrain {
         if self.shared.state() == State::Broken {
             return None;
         }
-        // One chunk in 256 always is, as a data pack can bring the proven shaders something new.
-        let compared = (pos.x | pos.z) & 15 == 0 || self.shared.comparing.load(Relaxed);
+        // A chunk of every tile and of every square always is, as a proven shader can still meet something new.
+        let compared = is_sampled(pos.x, pos.z)
+            || index == sampled_of(job.corner.x, job.corner.z, job.chunks())
+            || self.shared.comparing.load(Relaxed);
         let cpu = compared.then(|| worker.generate_proto(pos));
         let made = match worker.gpu_proto(tile, pos, prepared) {
             Ok(made) => made,

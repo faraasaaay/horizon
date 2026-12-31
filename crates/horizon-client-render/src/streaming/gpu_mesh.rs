@@ -182,8 +182,9 @@ fn program(tables: &mut gpu_tables::Export, compare: bool) -> Result<Program, Er
             "layers", "slots", "keys", "packs", "packed", "narrowed",
         ],
         // `run` fills the arguments 0 (a group a job), 6 (a group a slot) and 7 (one group).
-        // `run` fills the arguments 0 (a group a job), 6 (a group a slot) and 7 (one group).
         steps,
+        seeded: Vec::new(),
+        data: Vec::new(),
         frames: FRAMES,
     })
 }

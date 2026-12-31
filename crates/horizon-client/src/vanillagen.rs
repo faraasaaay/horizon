@@ -427,6 +427,9 @@ impl VanillaTerrain {
     /// why not. `folder` is where compiled shaders are kept. With `compare`, the CPU makes every chunk too,
     /// and its chunks are used.
     pub fn use_gpu(&mut self, folder: &Path, compare: bool) {
+        if !horizon_gpu_compute::does("terrain") {
+            return;
+        }
         match GpuTerrain::open(&self.generator, folder.into(), compare) {
             Ok(gpu) => self.gpu = Some(gpu),
             Err(why) => log::info!("Horizon: no terrain on the GPU: {why}"),

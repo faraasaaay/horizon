@@ -122,6 +122,8 @@ fn program(tables: &LightTables) -> Result<Program, Error> {
             "levels", "mixed", "head", "packed", "args", "slots", "near",
         ],
         steps,
+        seeded: Vec::new(),
+        data: Vec::new(),
         frames: FRAMES,
     })
 }

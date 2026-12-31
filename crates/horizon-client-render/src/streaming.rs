@@ -49,6 +49,7 @@ mod band_tests;
 mod bounded;
 mod commit;
 mod decoration_chain;
+mod decoration_log;
 mod deferred;
 mod distant_detail;
 mod dynamic_emission;
@@ -211,6 +212,8 @@ pub struct Streaming {
     /// The chunk each chunk's decoration waited for when last asked: most still wait for the same one.
     decoration_waits: FxHashMap<(i32, i32), (i32, i32)>,
     order_area: Option<((i32, i32), i32)>,
+    /// This streamer in [`decoration_log`]; 0 until it is there.
+    log: u32,
     /// The chunk a thread waits for ([`Self::pump_generation`]).
     pumping: Option<(i32, i32)>,
     /// What the queued jobs' priorities were computed from (`requeue`): the
@@ -412,7 +415,7 @@ impl Streaming {
     pub fn use_gpu(&mut self, folder: &std::path::Path, compare: bool) {
         self.gpu = Some((folder.into(), compare));
         self.mesh_on_gpu();
-        if !self.remote {
+        if !self.remote && horizon_gpu_compute::does("light") {
             let tables = self.shared.context.read().unwrap().light.clone();
             match gpu_light::GpuLight::open(&tables, folder.into(), compare) {
                 Ok(gpu) => drop(self.shared.gpu_light.set(gpu)),
@@ -426,6 +429,10 @@ impl Streaming {
         if std::mem::replace(&mut self.nether_shading, nether) != nether {
             self.mesh_on_gpu();
         }
+    }
+    /// Whether the level loads chunks on the GPU, as far as that can.
+    pub fn uses_gpu(&self) -> bool {
+        self.gpu.is_some()
     }
     /// Whether the level has a running GPU light or mesh program.
     pub fn on_gpu(&self) -> bool {
@@ -441,7 +448,7 @@ impl Streaming {
         };
         let context = self.shared.context.read().unwrap().clone();
         let mut gpu = None;
-        if self.mesh {
+        if self.mesh && horizon_gpu_compute::does("mesh") {
             let nether = self.nether_shading;
             match gpu_mesh::GpuMesher::open(&context, nether, folder.clone(), *compare) {
                 Ok(new) => gpu = Some(Arc::new(new)),
@@ -549,6 +556,7 @@ impl Streaming {
             decoration_order: DecorationOrder::default(),
             decoration_waits: Default::default(),
             order_area: None,
+            log: 0,
             pumping: None,
             queue_basis: Default::default(),
             restore_mesh_priority: false,

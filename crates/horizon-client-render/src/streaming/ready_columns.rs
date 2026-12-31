@@ -15,8 +15,8 @@ pub(super) const DECORATED: i32 = 2;
 /// A chunk that can never be a proto again: the chunks held back by one it is beside.
 pub(super) const LOST: i32 = 3;
 
-/// The columns to look at. Only a level that decorates and has all its ground to itself keeps
-/// track; for every other one, and after each change not followed here (the areas, a column
+/// The columns to look at. Only a level with a pregeneration band or GPU Chunk Loading, and with
+/// all its ground to itself, keeps track; for every other one, and after each change not followed here (the areas, a column
 /// that left, a dropped proto), an update looks at every proto chunk. At a wide render distance
 /// that is tens of thousands of them, many times a tick.
 #[derive(Default)]
@@ -140,8 +140,11 @@ pub(super) fn present_protos<'a>(
 impl Streaming {
     /// Bring `ready` up to date before an update looks at it.
     pub(super) fn follow_ready_columns(&mut self, world: &World) {
-        let tracked =
-            self.decorates && self.own.is_none() && self.lent.is_none() && !self.alias.is_some();
+        // The deep queues of GPU Chunk Loading make far more proto chunks than an update can walk.
+        let tracked = (self.band.is_some() || self.decorates && self.gpu.is_some())
+            && self.own.is_none()
+            && self.lent.is_none()
+            && !self.alias.is_some();
         if !tracked {
             self.ready.stop();
             return;

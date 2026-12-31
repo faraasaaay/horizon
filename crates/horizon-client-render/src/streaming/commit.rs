@@ -572,6 +572,12 @@ impl Streaming {
                     decorated.contains(&(x, z)) || chunks.contains_key(&(x, z))
                 });
             self.order_area = area;
+            decoration_log::ranked(
+                &mut self.log,
+                self.center,
+                self.radius,
+                self.decoration_order.ticket_slots(),
+            );
             // A chunk that was held back may be free to go now.
             self.ready.reset();
             self.decoration_waits.clear();
@@ -598,8 +604,11 @@ impl Streaming {
                 .map(|(x, z)| self.stored(x, z))
                 .collect()
         });
+        // The CPU's terrain comes slowly enough for a round trip a decoration.
+        let deep = self.gpu.is_some();
+        let decorations = workers * if deep { CHAINED } else { 2 * scale };
         if self.decorates
-            && self.decorating < workers * CHAINED
+            && self.decorating < decorations
             && !self.protos.is_empty()
             && (needed.is_some() || self.decoration_order.settled(&self.alias))
         {
@@ -617,8 +626,8 @@ impl Streaming {
                     band: self.band.as_ref(),
                     alias: &self.alias,
                 };
-                // Checked out ones too: the chain may hold a chunk's proto for one decorated
-                // before it, and the chunk joins it there.
+                // Checked out ones too with the chain: it may hold a chunk's proto for one
+                // decorated before it, and the chunk joins it there.
                 let every = columns.is_none().then(|| self.protos.keys().copied());
                 let some = columns.map(|columns| {
                     (columns.iter().copied()).filter(|key| self.protos.contains_key(key))
@@ -629,6 +638,7 @@ impl Streaming {
                     candidates.filter(|&(x, z)| {
                         !self.decorated.contains(&(x, z))
                             && !self.chained.contains(&(x, z))
+                            && (deep || matches!(self.protos.get(&(x, z)), Some(Some(_))))
                             && !world.chunks.contains_key(&(x, z))
                             && (ranges.in_range(x, z, 2) || ranges.near_finished(x, z, 1))
                     }),
@@ -644,7 +654,7 @@ impl Streaming {
                 // For ordinary terrain the target check is cheaper than filling a map.
                 let waiting: std::cell::RefCell<FxHashMap<(i32, i32), bool>> = Default::default();
                 while let Some(std::cmp::Reverse((_, x, z))) = wanted.pop() {
-                    if self.decorating >= workers * CHAINED {
+                    if self.decorating >= decorations {
                         self.ready.keep((x, z));
                         for std::cmp::Reverse((_, x, z)) in wanted.drain() {
                             self.ready.keep((x, z));
@@ -711,7 +721,7 @@ impl Streaming {
                         Some(Some(proto)) => self.generated(proto),
                         _ => true,
                     };
-                    if !has_final && keys.iter().all(whole) {
+                    if deep && !has_final && keys.iter().all(whole) {
                         let next = Job::DecorateNext(x, z);
                         let priority = queued_priority(self.distance(x, z), 1, &next);
                         let protos = std::cell::RefCell::new(&mut self.protos);
@@ -723,6 +733,7 @@ impl Streaming {
                         };
                         let added = (self.shared.chain).add((x, z), keys, priority, there, take);
                         if let Some(now) = added {
+                            decoration_log::decorated(self.log, x, z);
                             self.decorating += 1;
                             self.chained.insert((x, z));
                             // Those that waited for it can join the chain.
@@ -764,6 +775,7 @@ impl Streaming {
                     self.decorating += 1;
                     self.decorating_finals
                         .extend(finals.iter().map(|(i, _)| keys[*i]));
+                    decoration_log::decorated(self.log, x, z);
                     self.submit(Some((x, z)), 1, Job::Decorate(x, z, region, finals));
                 }
             }

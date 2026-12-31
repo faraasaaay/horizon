@@ -59,10 +59,12 @@ pub struct World {
 }
 /// Where the buffer has the tile's first chunk: after five random pairs and two seeds.
 const PLACE: usize = 24;
+/// The colours of the badlands by height, which the seed draws.
+const BANDS: usize = 192;
 impl World {
     pub fn new(parts: &Parts<'_>, palette: &mut Palette, size: [i32; 2]) -> Result<Self, Error> {
         let bands: Vec<u32> = parts.bands.iter().map(|b| palette.number(*b)).collect();
-        if bands.len() != 192 || palette.0.len() > MOST_BLOCKS {
+        if bands.len() != BANDS || palette.0.len() > MOST_BLOCKS {
             return Err("the surface has too many blocks".into());
         }
         // The root's, the aquifers', the ore veins' and those of the two vertical gradients of the rules.
@@ -113,6 +115,10 @@ impl World {
         world[PLACE..PLACE + 4].copy_from_slice(&place);
         let origin = [corner.x * 16, self.min_y, corner.z * 16, 0].map(|v| v as u32);
         [world, origin.to_vec()]
+    }
+    /// The carvers' numbers and what is known of the blocks: all that the seed has no part in.
+    pub fn settings(&self) -> impl Iterator<Item = u8> {
+        (self.words[PLACE + 4 + BANDS..].iter()).flat_map(|word| word.to_le_bytes())
     }
     /// How many bytes `world` has.
     pub fn size(&self) -> u64 {

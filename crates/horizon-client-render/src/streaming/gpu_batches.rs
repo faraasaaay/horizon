@@ -3,7 +3,7 @@
 //! being filled instead; a thread of its own runs the batches, one after the other, and a worker then turns
 //! what came back into the job's result. The CPU does whatever finds no batch with room, all of a batch
 //! that failed, and everything while the shaders are being compiled or after an error.
-use horizon_gpu_compute::{Error, Frame, Gpu, Kit, Program};
+use horizon_gpu_compute::{Error, Frame, Gpu, Kit, Program, is_sampled};
 use std::{
     collections::VecDeque,
     path::PathBuf,
@@ -118,11 +118,11 @@ impl<W: Work> Shared<W> {
             counts: Arc::default(),
         }
     }
-    /// Whether the CPU must do a job of column `x` `z` too, and its result be used. One column in 256 always
-    /// is, as a data or resource pack can bring the proven shaders something new; and once a result was wrong,
-    /// all that are still to be used.
+    /// Whether the CPU must do a job of column `x` `z` too, and its result be used. One column of every
+    /// 16x16 square always is, as proven shaders can still meet something new; and once a result was wrong, all
+    /// that are still to be used.
     fn compares(&self, x: i32, z: i32) -> bool {
-        (x | z) & 15 == 0 || self.comparing.load(Relaxed) || self.counts.wrong.load(Relaxed) > 0
+        is_sampled(x, z) || self.comparing.load(Relaxed) || self.counts.wrong.load(Relaxed) > 0
     }
     fn compared(&self, wrong: Option<String>) {
         match wrong {
@@ -510,9 +510,12 @@ mod tests {
         let shared = Shared::new(Nothing);
         shared.comparing.store(false, Relaxed);
         shared.compared(None);
-        assert!(shared.compares(0, 0));
-        assert!(!shared.compares(1, 0));
+        let checked = |shared: &Shared<Nothing>| {
+            let columns = (-16..16).flat_map(|x| (-16..16).map(move |z| (x, z)));
+            columns.filter(|&(x, z)| shared.compares(x, z)).count()
+        };
+        assert_eq!(checked(&shared), 4, "one of each square");
         shared.compared(Some("a test".into()));
-        assert!(shared.compares(1, 0));
+        assert_eq!(checked(&shared), 32 * 32);
     }
 }

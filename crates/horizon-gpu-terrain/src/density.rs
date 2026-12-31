@@ -577,6 +577,18 @@ impl<'a> Graph<'a> {
         Ok(Ok((base + root as u32, depth)))
     }
 
+    /// What `rows` has of the noises' settings, without the seed's offsets.
+    pub fn settings(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        for row in &self.rows {
+            for value in row.scale.into_iter().chain([row.fudge]) {
+                out.extend(value.to_le_bytes());
+            }
+            out.extend(row.amplitude.to_bits().to_le_bytes());
+            out.extend(row.table.to_le_bytes());
+        }
+        out
+    }
     /// The buffers `rows`, `permutations`, `spline_nodes` and `spline_points`.
     pub fn buffers(&self) -> [Vec<u8>; 4] {
         let mut rows = Vec::new();

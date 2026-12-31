@@ -46,18 +46,26 @@ pub struct Program {
     pub buffers: Vec<(&'static str, Memory)>,
     pub bind: Vec<&'static str>,
     pub steps: Vec<Step>,
+    /// The tables with numbers of the world's seed. The others are the game's data, like the shaders.
+    pub seeded: Vec<&'static str>,
+    /// Whatever else of the game's data the results follow from, such as the numbers a `seeded` table or an
+    /// input mixes with the seed's.
+    pub data: Vec<u8>,
     /// How many sets of inputs and outputs there are: several let one be filled and another be read while
     /// the GPU works on a third.
     pub frames: usize,
 }
 impl Program {
-    /// A number that changes with the shaders.
+    /// A number that changes with the shaders and the data they work with, but not with the seed: a data
+    /// pack that only changes a number has to prove itself like one that changes a shader, a new world
+    /// doesn't.
     pub fn fingerprint(&self) -> u64 {
         // FNV-1a.
         let mut hash = 0xcbf2_9ce4_8422_2325_u64;
         let mut add = |byte: u8| {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
         };
+        let length = |bytes: &[u8]| (bytes.len() as u64).to_le_bytes();
         for (name, words) in &self.shaders {
             name.bytes().for_each(&mut add);
             words
@@ -65,6 +73,42 @@ impl Program {
                 .flat_map(|w| w.to_le_bytes())
                 .for_each(&mut add);
         }
+        for (name, memory) in &self.buffers {
+            if let Memory::Table(bytes) = memory
+                && !self.seeded.contains(name)
+            {
+                name.bytes().for_each(&mut add);
+                length(bytes).into_iter().for_each(&mut add);
+                bytes.iter().copied().for_each(&mut add);
+            }
+        }
+        self.data.iter().copied().for_each(&mut add);
         hash
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_number_of_the_game_s_data_changes_the_fingerprint_and_one_of_the_seed_does_not() {
+        let program = |data: u8, table: u8, seeded: u8| Program {
+            shaders: vec![("a", vec![1, 2, 3])],
+            buffers: vec![
+                ("table", Memory::Table(vec![table; 4])),
+                ("seeds", Memory::Table(vec![seeded; 4])),
+                ("room", Memory::Gpu(u64::from(seeded))),
+            ],
+            bind: Vec::new(),
+            steps: Vec::new(),
+            seeded: vec!["seeds"],
+            data: vec![data],
+            frames: 1,
+        };
+        let first = program(1, 1, 1).fingerprint();
+        assert_eq!(first, program(1, 1, 2).fingerprint());
+        assert_ne!(first, program(1, 2, 1).fingerprint());
+        assert_ne!(first, program(2, 1, 1).fingerprint());
     }
 }
