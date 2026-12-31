@@ -3644,3 +3644,6 @@ horizon_client::game::state_digest::tape_write_report  kind=fn  cfg=feature = "s
 horizon_client::game::state_digest::tick0_unserved  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::uuid_string  kind=fn  cfg=feature = "state-digest"  #32291
 horizon_client::game::state_digest::vec3  kind=fn  cfg=feature = "state-digest"  #32291
+horizon_mod_package::content::Machine  #32397
+horizon_mod_package::content::MachineOutput  #32397
+horizon_mod_package::content::MachineRecipe  #32397
