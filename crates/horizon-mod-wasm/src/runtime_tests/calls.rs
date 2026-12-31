@@ -706,7 +706,6 @@ fn the_published_sdks_load_without_a_list_of_used_calls() {
                 ("Hooks::arm_pose_transform", 0xdb3d_fc68_d2b7_bcf2, true),
                 ("Hooks::explosion_detonate", 0xdb33_390b_34f5_0b0a, true),
                 ("Hooks::get_arm_pose", 0x96b4_65e3_a82a_7839, true),
-                ("Hooks::panel_event", 0x7903_ceec_6f66_e153, true),
                 ("Hooks::subscribed", 0x6e6a_0f5e_2ee5_0088, true),
                 ("Hooks::validate_tickets", 0x845b_f800_03ad_b7c8, true),
                 ("InstanceGroups::create_group", 0x74d2_a001_38b8_13fc, false),
@@ -1175,7 +1174,6 @@ fn the_misc_only_declaration_loads_with_the_newer_hooks() {
                         true,
                     ),
                     ("Hooks::subscribed".into(), 0x6e6a_0f5e_2ee5_0088, true),
-                    ("Hooks::panel_event".into(), 0x7903_ceec_6f66_e153, true),
                 ],
                 "unreachable",
             )

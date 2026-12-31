@@ -2303,8 +2303,10 @@ struct Game<'a> {
     mod_jobs: mod_browser::Jobs,
     /// Every item and recipe, for mods (`game/modding/native_recipes.rs`), made once.
     recipe_tables: native_recipes::RecipeTables,
-    /// The item panel beside container screens (`game/modding/native_panel.rs`).
-    panel: native_panel::Panel,
+    /// Why the last recipe viewer transfer was refused, and when (`transfer_recipe`).
+    transfer_warning: Option<(&'static str, &'static str, Instant)>,
+    /// Where Done on a mod's settings page goes, when a screen other than the menus opened it.
+    mod_settings_return: Option<Screen>,
     /// Horizon's own shader pack, while one is picked (`game/modding/native_shaders.rs`).
     native_shaders: native_shaders::NativeShaders,
     /// Native client mods' claimed items, unpolled events and key mappings (game/modding/native_claimed_items.rs).

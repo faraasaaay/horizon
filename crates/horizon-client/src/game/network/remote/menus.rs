@@ -547,12 +547,12 @@ impl Game<'_> {
         }
         self.close_chat_interrupted();
         match before {
-            Screen::Inventory | Screen::Creative => self.mod_browser_closed(),
+            Screen::Inventory | Screen::Creative => self.transfer_warning = None,
             Screen::Paused => self.pause_focus = None,
             Screen::Options => {
                 // OptionsSubScreen.removed: `Options.save`.
                 self.settings.save(&Self::options_path());
-                self.panel.recipes_settings_return = None;
+                self.mod_settings_return = None;
                 self.options_to_world_options = false;
                 self.dragging = false;
             }

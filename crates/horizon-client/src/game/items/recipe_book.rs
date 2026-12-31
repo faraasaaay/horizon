@@ -234,6 +234,8 @@ const CHECK_REFRESH: Duration = Duration::from_millis(500);
 const CHECK_WAIT: Duration = Duration::from_millis(500);
 /// The answers kept for one view of the menu.
 const CHECK_KEPT: usize = 64;
+/// How long a refused viewer transfer's message stays on the screen.
+const TRANSFER_WARNING_TIME: Duration = Duration::from_secs(3);
 
 impl RecipeUi {
     /// A new screen starts without a ghost recipe, overlay or search focus.
@@ -1664,7 +1666,7 @@ impl Game<'_> {
     /// `menu_transfer` parts on a mod menu answer first, then its grid transfer. Only a server
     /// that takes viewer transfers is asked: elsewhere it shows as not into this menu.
     pub(super) fn transfer_viewer_recipe_id(&mut self, recipe: &str, max: bool) {
-        self.panel.transfer_warning = None;
+        self.transfer_warning = None;
         let open = self.screen == Screen::Inventory
             && !self.spectator()
             && (self.mod_menu_open() || self.mod_recipe_screen());
@@ -1715,7 +1717,7 @@ impl Game<'_> {
     }
     /// A viewer's transfer of one set of ingredients.
     pub(super) fn transfer_viewer_recipe(&mut self, display_id: i32) {
-        self.panel.transfer_warning = None;
+        self.transfer_warning = None;
         if !self.mod_recipe_screen()
             || (self.creative && self.craft_size != 3 && !self.mod_crafting_open())
         {
@@ -1729,9 +1731,10 @@ impl Game<'_> {
         {
             // Older Horizon and vanilla servers still accept book clicks.
             if self.recipe_place(display_id, false).is_err() {
-                self.panel.transfer_warning = Some((
+                self.transfer_warning = Some((
                     "horizon.recipe_transfer.unsupported",
                     "Server requires a known recipe",
+                    Instant::now(),
                 ));
             }
             return;
@@ -1811,20 +1814,16 @@ impl Game<'_> {
             horizon_client::lan::recipes::decode_transfer_reply(data)
             && container == self.remote_menu_id()
             && (self.mod_recipe_screen() || self.mod_menu_open())
-            && self.panel.recipes.is_some()
         {
             match horizon_client::lan::recipes::byte_result(result) {
                 Some(result) => self.show_transfer_result(result),
-                None => self.panel.transfer_warning = None,
+                None => self.transfer_warning = None,
             }
         }
     }
 
     fn show_transfer_result(&mut self, result: RecipeTransferResult) {
-        if result == RecipeTransferResult::Moves {
-            self.close_transferred_recipe();
-        }
-        self.panel.transfer_warning = match result {
+        let warning = match result {
             RecipeTransferResult::Moves => None,
             RecipeTransferResult::Missing => {
                 Some(("horizon.recipe_transfer.missing", "Missing Items"))
@@ -1837,6 +1836,33 @@ impl Game<'_> {
                 "Recipe does not fit this menu",
             )),
         };
+        self.transfer_warning = warning.map(|(key, fallback)| (key, fallback, Instant::now()));
+    }
+
+    /// The refused transfer's message at the pointer, for a few seconds.
+    pub(super) fn draw_transfer_warning(&mut self, batch: &mut HudBatch) {
+        let Some((key, fallback, at)) = self.transfer_warning else {
+            return;
+        };
+        if at.elapsed() >= TRANSFER_WARNING_TIME {
+            self.transfer_warning = None;
+            return;
+        }
+        let warning = horizon_client::lang::get_or(key, fallback);
+        let lines = [(
+            horizon_client::text::Text::literal(warning.clone()).resolve_legacy(),
+            horizon_client::hud::rgba(255, 100, 100, 255),
+        )];
+        let cursor = self.cursor.pixel();
+        let (x, y, w, h) = Self::tooltip_geometry(
+            &self.gui.atlas,
+            &lines,
+            cursor,
+            (batch.width, batch.height),
+            [0.0; 2],
+        );
+        horizon_client::widgets::record(&warning, [x, y, w, h], false);
+        self.draw_tooltip_lines(batch, &lines, cursor.0, cursor.1);
     }
 
     /// `RecipesClientHost::transfer_recipe_check`: the server's latest check of a viewer

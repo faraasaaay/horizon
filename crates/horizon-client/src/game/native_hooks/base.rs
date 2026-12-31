@@ -809,13 +809,13 @@ impl Game<'_> {
         }) else {
             return false;
         };
-        let recipes_return = self.panel.recipes_settings_return;
+        let settings_return = self.mod_settings_return;
         let to_world_options = self.options_to_world_options;
         let from_title = self.options_from_title;
-        self.panel.recipes_settings_return = Some(Screen::Playing);
+        self.mod_settings_return = Some(Screen::Playing);
         self.open_options_at(false, horizon_client::options_ui::Page::NativeMod(index));
         if self.screen != Screen::Options {
-            self.panel.recipes_settings_return = recipes_return;
+            self.mod_settings_return = settings_return;
             self.options_to_world_options = to_world_options;
             self.options_from_title = from_title;
             return false;
@@ -982,14 +982,6 @@ impl Game<'_> {
     /// A mod's hook or part is running, and `mod_id` is another mod's.
     fn another_mods(mod_id: &str) -> bool {
         mod_api::content::crash::current_native_mod().is_some_and(|running| running != mod_id)
-    }
-    /// Shows the panel beside container screens with these items (at most
-    /// 65536), as the game's own slots in pages, with a search box; the
-    /// player's clicks, searches and keys over items come back as
-    /// `native_panel_event`. The panel is the last mod's to show one; empty
-    /// items and no recipe page take yours away.
-    pub(in crate::game) fn panel_items(&mut self, mod_id: &str, items: Vec<mod_api::Stack>) {
-        self.panel.show_items(mod_id, items);
     }
     /// The recipes of type `kind` (`minecraft:smelting`, `mymod:crusher`), vanilla's
     /// types and mods' own alike, from `data/<namespace>/recipe/*.json` of vanilla,

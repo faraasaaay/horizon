@@ -100,10 +100,6 @@ impl Game<'_> {
             } else if key != Some(KeyCode::Enter) {
                 self.creative_search_edit(text);
             }
-        } else if self.mod_browser_typing() {
-            if key != Some(KeyCode::Enter) {
-                self.mod_browser_text(text, backspace);
-            }
         } else if self.recipe_search_focused() {
             if key != Some(KeyCode::Enter) {
                 self.recipe_text(text, backspace);

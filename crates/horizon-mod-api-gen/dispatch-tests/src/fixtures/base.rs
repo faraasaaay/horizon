@@ -810,7 +810,6 @@ mod stubs {
     pub(super) struct Minimap;
     #[derive(Clone)]
     pub(super) struct MinimapMarker;
-    pub(super) struct PanelEvent;
     pub(super) struct Screen;
     pub(super) struct ModContainer;
     pub(super) struct MerchantOffer;

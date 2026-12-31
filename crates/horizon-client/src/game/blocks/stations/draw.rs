@@ -620,7 +620,6 @@ impl Game<'_> {
         {
             tooltip_stack = Some(stack);
         }
-        let browser_tip = self.draw_mod_browser(batch);
         self.draw_screen_phase(batch, horizon_client::screen_draw::RenderPhase::Foreground);
         if self.carried.is_some() {
             self.draw_carried(batch);
@@ -632,9 +631,7 @@ impl Game<'_> {
         } else if let Some(lines) = tooltip {
             self.draw_tooltip_lines(batch, &lines, cursor.0, cursor.1);
         }
-        if let Some(tooltip) = browser_tip {
-            self.draw_mod_browser_tooltip(batch, tooltip);
-        }
+        self.draw_transfer_warning(batch);
         true
     }
 }

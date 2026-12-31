@@ -633,10 +633,6 @@ impl Game<'_> {
                     self.world_options_text(None);
                     return Ok(());
                 }
-                Screen::Inventory | Screen::Creative if self.mod_browser_typing() => {
-                    self.mod_browser_text(None, true);
-                    return Ok(());
-                }
                 Screen::Social => {
                     self.social_backspace();
                     return Ok(());
@@ -676,9 +672,6 @@ impl Game<'_> {
             Screen::Options => self.options_type_text(text),
             // The port, or the game rules' search and number boxes.
             Screen::WorldOptions => self.world_options_text(Some(text)),
-            Screen::Inventory | Screen::Creative if self.mod_browser_typing() => {
-                self.mod_browser_text(Some(text), false)
-            }
             Screen::Inventory if self.recipe_search_focused() => {
                 self.recipe_text(Some(text), false)
             }
@@ -1681,7 +1674,6 @@ impl Game<'_> {
             }
             return control_ack();
         }
-        self.native_panel_key_event(physical, action != "up", action == "repeat");
         // The merchant's focused offer and the recipe book's last
         // recipe take Enter and Space, as the window's.
         if action != "up"

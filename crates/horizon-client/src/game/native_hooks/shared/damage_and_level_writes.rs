@@ -1150,7 +1150,6 @@ impl Game<'_> {
             if creative {
                 // Stock creative Escape clears carried, pad focus and the mod browser.
                 self.pad_clear_focus();
-                self.mod_browser_closed();
                 self.carried = None;
             }
             if self.title.is_none() {
@@ -1253,22 +1252,6 @@ impl Game<'_> {
     /// files in it through `Host::config_files`.
     pub(super) fn native_config_dir() -> std::io::Result<PathBuf> {
         config_dir(&Self::game_dir())
-    }
-    /// Shows these recipes in the panel instead of its items, as many as
-    /// fit a page, under `title` and a back button, with a row of `tabs`
-    /// (each an icon; `tab` is the selected one) between them. At most 4096
-    /// recipes and 64 tabs; no recipes shows the items again. The same title
-    /// and tab again keep the page the player turned to.
-    pub(super) fn native_panel_recipes(
-        &mut self,
-        mod_id: &str,
-        title: &str,
-        tabs: Vec<mod_api::Stack>,
-        tab: u32,
-        views: Vec<NativeRecipeView>,
-    ) {
-        let page = RecipePage::new(title, tabs, tab, views);
-        self.panel.show_recipes(mod_id, page);
     }
     /// No world is open: a client without a player (the title screen). A
     /// server's `Game` (the server thread, a dedicated server, a LAN host)

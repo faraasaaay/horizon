@@ -127,7 +127,7 @@ impl Game<'_> {
 
 /// Resolves a fluid key's block sprite layer, `0xAARRGGBB` tint and luminosity. Water and lava
 /// keep their own sprite, tint and block light; any other fluid uses its declared look (with
-/// [`FLAT_SPRITE`] when the look names no sprite and [`super::native_panel_recipes::fluid_tint`]
+/// [`FLAT_SPRITE`] when the look names no sprite and [`fluid_tint`]
 /// when it names no tint) and its fluid type's `light_level`.
 fn resolve_fluid_visual(
     key: FluidKey,
@@ -165,7 +165,7 @@ fn visual_for_id(
                 Some(sprite) => Cow::Owned(sprite),
                 None => Cow::Borrowed(FLAT_SPRITE),
             };
-            let tint = super::native_panel_recipes::fluid_tint(&look.id, look.tint);
+            let tint = fluid_tint(&look.id, look.tint);
             let luminosity = light_level();
             (sprite, tint, luminosity)
         }
@@ -253,7 +253,7 @@ fn resolve_fluid_id_in(
             // fabricated missingno. A declared look with no sprite (or one the atlas
             // lacks) still answers `missingno` below, at the look's tint.
             let look = mod_look(other)?;
-            let tint = crate::game::native_panel_recipes::fluid_tint(other, look.tint);
+            let tint = fluid_tint(other, look.tint);
             (look.sprite, tint, 0, false)
         }
     };
@@ -348,6 +348,15 @@ fn draw_fluid_box_with_look(
         });
     });
     drawn.then_some(()).ok_or(FluidBoxError::InvalidBox)
+}
+
+/// A fluid's colour: its look's tint, else vanilla water's and lava's, else grey.
+pub(in crate::game) fn fluid_tint(fluid: &str, look: Option<u32>) -> u32 {
+    look.unwrap_or(match fluid {
+        "minecraft:water" => 0xFF3F76E4,
+        "minecraft:lava" => 0xFFFF6A00,
+        _ => 0xFF9A9A9A,
+    })
 }
 
 #[cfg(test)]

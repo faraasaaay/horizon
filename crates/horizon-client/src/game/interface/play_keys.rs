@@ -73,9 +73,6 @@ impl Game<'_> {
         {
             return Ok(false);
         }
-        if key == KeyCode::Escape && self.mod_browser_back() {
-            return Ok(false);
-        }
         if self.remote.is_some() && self.remote_key(key)? {
             return Ok(false);
         }

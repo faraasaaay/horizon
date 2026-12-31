@@ -960,7 +960,7 @@ impl Game<'_> {
         // key that closed the container (Tab bound to the inventory) has
         // already moved the focus, and it must not outlive the screen.
         self.pad_clear_focus();
-        self.mod_browser_closed();
+        self.transfer_warning = None;
         self.reset_inventory_clicks();
         self.close_station();
         self.mount_closed();

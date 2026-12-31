@@ -25,7 +25,6 @@ use super::{
     native_block_entity_draw::BlockEntityDraw,
     native_configs::ConfigFile,
     native_mob_draw::{MobRender, PlayerRender},
-    native_panel_recipes::RecipePage,
 };
 use horizon_client::block_contact::Pending;
 #[cfg(test)]
@@ -95,7 +94,7 @@ use mod_api::{
 };
 use mod_api::{
     ActiveEffect, AttachmentStore, BlockClick, BlockUpdateFlags, BonemealSource, ChunkRef,
-    FluidStack, ItemClick, ItemDrop, LevelRef, LogicalSide, NeighbourUpdate, TooltipElement,
+    ItemClick, ItemDrop, LevelRef, LogicalSide, NeighbourUpdate, TooltipElement,
     TriState, UsePhase,
 };
 use mod_api::{
@@ -105,7 +104,7 @@ use mod_api::{
 };
 pub(crate) use mod_api::{
     BlockRim, ClientPacket, ClientPayload, ColoredLight, ContainerLootFilled, ExplosionStart,
-    ItemFished, LootDrops, PanelEvent, PortalShape, ScreenChild, ScreenView, ScreenWidget,
+    ItemFished, LootDrops, PortalShape, ScreenChild, ScreenView, ScreenWidget,
 };
 use mod_api::{
     CameraType, Despawn, Identifier, MobRef, PermissionLevel, RailShape, SoundPlay, SoundRef,

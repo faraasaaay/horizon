@@ -675,7 +675,6 @@ impl Game<'_> {
             event
                 if self.screen == Screen::Creative
                     && self.creative_screen.tab().search
-                    && !self.mod_browser_typing()
                     && event.state == ElementState::Pressed
                     && !matches!(event.physical_key, PhysicalKey::Code(KeyCode::Escape)) =>
             {
@@ -702,14 +701,6 @@ impl Game<'_> {
             {
                 // The recipe book's search box takes every key but Escape.
                 self.recipe_key(&event);
-            }
-            event
-                if self.mod_browser_typing()
-                    && event.state == ElementState::Pressed
-                    && !matches!(event.physical_key, PhysicalKey::Code(KeyCode::Escape)) =>
-            {
-                // A mod's item panel's search box, as the recipe book's.
-                self.mod_browser_key(&event);
             }
             event
                 if self.station_typing()
@@ -756,16 +747,10 @@ impl Game<'_> {
                     && !matches!(event.physical_key, PhysicalKey::Code(KeyCode::Escape)) =>
             {
                 if let PhysicalKey::Code(key) = event.physical_key {
-                    self.native_panel_key_event(key, true, event.repeat);
-                }
-                if let PhysicalKey::Code(key) = event.physical_key {
                     self.pause_key(key)?;
                 }
             }
             event if self.screen == Screen::Dead && event.state == ElementState::Pressed => {
-                if let PhysicalKey::Code(key) = event.physical_key {
-                    self.native_panel_key_event(key, true, event.repeat);
-                }
                 if let PhysicalKey::Code(key) = event.physical_key {
                     self.death_key(key)?;
                 }
@@ -918,7 +903,6 @@ impl Game<'_> {
             }
             return Ok(false);
         }
-        self.native_panel_key_event(key, pressed, repeat);
         // Screen.keyPressed sees the physical key, repeats included.
         if pressed
             && self.screen == Screen::Inventory

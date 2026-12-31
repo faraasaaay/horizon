@@ -696,7 +696,6 @@ impl Game<'_> {
         if let Some(slot) = self.slot_at(batch, cursor.0, cursor.1) {
             stack_tip = self.slot_mut(slot).clone();
         }
-        let browser_tip = self.draw_mod_browser(batch);
         self.draw_screen_phase(batch, horizon_client::screen_draw::RenderPhase::Foreground);
         if self.carried.is_some() {
             self.draw_carried(batch);
@@ -708,9 +707,7 @@ impl Game<'_> {
         } else if let Some(text) = tooltip {
             self.draw_tooltip_lines(batch, &[(text, u32::MAX)], cursor.0, cursor.1);
         }
-        if let Some(tooltip) = browser_tip {
-            self.draw_mod_browser_tooltip(batch, tooltip);
-        }
+        self.draw_transfer_warning(batch);
     }
     /// `BeaconRenderer`: each section's rotating solid beam and its glow. `frustum` is the
     /// camera's, widened by the frame's jitter.

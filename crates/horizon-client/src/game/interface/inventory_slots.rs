@@ -769,7 +769,6 @@ impl Game<'_> {
         } else {
             None
         };
-        let browser_tip = self.draw_mod_browser(batch);
         self.draw_screen_phase(batch, horizon_client::screen_draw::RenderPhase::Foreground);
         match book_tip {
             Some((lines, Some(stack))) if !lines.is_empty() => {
@@ -784,9 +783,7 @@ impl Game<'_> {
         if let Some(lines) = effect_tip {
             self.draw_tooltip_lines(batch, &lines, cursor.0, cursor.1);
         }
-        if let Some(tooltip) = browser_tip {
-            self.draw_mod_browser_tooltip(batch, tooltip);
-        }
+        self.draw_transfer_warning(batch);
     }
 }
 

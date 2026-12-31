@@ -148,9 +148,6 @@ impl Game<'_> {
         // A new press is a new physical click: the mods may be asked again (the guard only
         // stops the fallbacks of one press from asking twice).
         self.mod_quick_move_declined = None;
-        if self.mod_browser_press(right) {
-            return;
-        }
         // AbstractRecipeBookScreen lets the book handle its buttons before
         // AbstractContainerScreen starts a drag or chooses an outside slot.
         // Toggling it can move the inventory under the pointer before release.

@@ -65,33 +65,6 @@ fn older_renderers_distinguish_terrain_refusals_from_range_and_capacity_errors()
 }
 
 #[test]
-fn a_panel_click_before_fluid_wells_always_has_an_item() {
-    let _keys = Keys::new();
-    let stack = Stack {
-        item: ItemKey::from_slot(0).unwrap(),
-        count: 2,
-        components: String::new(),
-    };
-    let click = |stack| PanelEvent::SlotClicked {
-        recipe: 7,
-        slot: 1,
-        stack,
-        right: true,
-    };
-    let mut guest = Writer::new();
-    guest.put(&(3u32, 7u32, 1u32, stack.clone(), true));
-    let mut sent = Writer::for_revision(2);
-    sent.put(&click(Some(stack.clone())));
-    assert_eq!(sent.bytes(), guest.bytes());
-    let mut input = Reader::for_revision(guest.bytes(), 2);
-    assert_eq!(input.take::<PanelEvent>().unwrap(), click(Some(stack)));
-    assert!(input.rest().is_empty());
-    let mut sent = Writer::for_revision(2);
-    sent.put(&click(None));
-    assert!(matches!(sent.error(), Some(WireError::Newer(_))));
-}
-
-#[test]
 fn a_special_model_part_used_to_name_its_model_directly() {
     let mut part = SpecialModelPart::new("example:skillet").translated([0.0, 3.0, 0.0]);
     part.tints = vec![0xfeed_beef];

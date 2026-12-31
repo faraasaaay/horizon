@@ -566,11 +566,6 @@ impl Game<'_> {
     pub(in crate::game) fn native_setting_changed(&mut self, mod_id: &str, key: &str) {
         self.fire_setting_changed(mod_id, key);
     }
-    /// The player did `event` on mod `mod_id`'s panel (`panel_items`):
-    /// act on it when it is yours.
-    pub(in crate::game) fn native_panel_event(&mut self, mod_id: &str, event: &PanelEvent) {
-        self.fire_panel_event(mod_id, event);
-    }
     /// Whether block `block`'s block entity ticks (`EntityBlock.getTicker`):
     /// set `ticks` when it is yours. Asked for each of the block's states
     /// when a world opens.

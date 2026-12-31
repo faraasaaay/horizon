@@ -70,8 +70,6 @@ pub struct NativePlayer {
     pub dimension: &'static str,
 }
 
-pub(crate) use recipe_view::{NativeRecipeLayout, NativeRecipeResult, NativeRecipeView};
-
 /// An item of [`NativeRecipes::items`], by its index there, with a count
 /// and the components it has beyond the item's own, in vanilla's item
 /// syntax (`[minecraft:potion_contents={potion:"minecraft:swiftness"}]`),

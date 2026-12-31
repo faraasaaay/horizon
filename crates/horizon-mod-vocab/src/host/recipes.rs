@@ -88,33 +88,6 @@ pub trait RecipesHost {
 #[horizon_mod_api_macros::host_area]
 pub trait RecipesClientHost {
     /// Side: client.
-    /// Shows the panel beside container screens with these items (at most
-    /// 65536), as the game's own slots in pages, with a search box; the
-    /// player's clicks, searches and keys over items come back as
-    /// `panel_event`. The panel is the last mod's to show one; empty
-    /// items and no recipe page take yours away.
-    #[access(WorldOnly)]
-    fn panel_items(&mut self, mod_id: &str, items: Vec<Stack>);
-    /// Side: client.
-    /// How mod `mod_id`'s item panel (`panel_items`) looks from now on:
-    /// `PanelStyle::RecipeBook` (the default: the recipe book's page arrows
-    /// and a plain search box), `PanelStyle::Viewer` (square page buttons on
-    /// a bar over the items and the viewer's search box, as Horizon's Recipes
-    /// panel draws them) or `PanelStyle::Classic` (JEI's list on Minecraft
-    /// 1.12: flush right under page buttons that always show and wrap around,
-    /// the search box at the foot of the screen with a settings button that
-    /// opens the mod's page in Options > Mods). The viewer's look changes
-    /// only the drawing; the classic one also lays the panel out. Kept for
-    /// the session, whether or not the panel is showing.
-    #[access(WorldOnly)]
-    fn panel_style(&mut self, mod_id: &str, style: PanelStyle);
-    /// Side: client.
-    /// Replaces mod `mod_id`'s item panel search box text (cut to 50 characters).
-    /// Only the panel's current owner may set it; the owning mod hears the new
-    /// query as `panel_event` `Search(text)` on the next draw.
-    #[access(WorldOnly)]
-    fn panel_search(&mut self, mod_id: &str, text: &str);
-    /// Side: client.
     /// Places a recipe in the open screen's grid as a click in the recipe
     /// book does (`ServerboundPlaceRecipePacket`): the inventory's grid or a
     /// crafting table's. `all` places as many as the items allow, as with
@@ -170,29 +143,6 @@ pub trait RecipesClientHost {
     /// you use it, rather than keeping an answer from `recipes_received`.
     #[access(WorldOnly)]
     fn recipe_book_ids(&mut self, recipe_id: &str) -> Arc<[i32]>;
-    /// Side: client.
-    /// Shows these recipes in mod `mod_id`'s panel (`panel_items`) instead of
-    /// its items, as many as fit a page, under `title` (cut to 256 bytes) and a
-    /// back button, with a row of `tabs` between them (each an icon; `tab` is
-    /// the selected one). The game lays each one out (`RecipeView`) with its
-    /// own slots, arrow, flame, fluid wells and action button, and pages them to
-    /// the panel's height. At most 4096 recipes and 64 tabs; no recipes shows
-    /// the items again. `RecipeWell` units are cut to 32 bytes, `RecipeView`
-    /// notes to 1024 bytes, sprite names over 256 bytes fall back to the plain
-    /// tint, and tooltips keep at most 32 lines and 8 KiB per well; stacks are
-    /// resolved for the shown page only. The same title and tab again keep the
-    /// page the player turned to. The player's clicks on a slot, an action
-    /// button, the back button, a tab and the page arrows come back as
-    /// `panel_event` (`SlotClicked`, `Action`, `Back`, `Tab`, `Page`).
-    #[access(WorldOnly)]
-    fn panel_recipes(
-        &mut self,
-        mod_id: &str,
-        title: &str,
-        tabs: Vec<Stack>,
-        tab: u32,
-        views: Vec<RecipeView>,
-    );
 }
 /// The handles' reads of the `recipes` area, implemented by the game and reached through [`Backend`].
 // hidden: a handle's backend, reached through `Backend`; mods call the handle, never this trait

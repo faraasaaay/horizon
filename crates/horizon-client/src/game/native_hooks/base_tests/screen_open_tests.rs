@@ -329,11 +329,11 @@ fn open_mod_settings_opens_only_the_calling_mods_page_and_returns_to_the_world()
 
         game.set_screen(Screen::Options);
         game.ui.options.show(Page::Main);
-        game.panel.recipes_settings_return = Some(Screen::Mod);
+        game.mod_settings_return = Some(Screen::Mod);
         assert!(game.open_mod_settings("demo"));
         assert_eq!(game.screen, Screen::Options);
         assert_eq!(game.ui.options.page(), Page::NativeMod(0));
-        assert_eq!(game.panel.recipes_settings_return, Some(Screen::Playing));
+        assert_eq!(game.mod_settings_return, Some(Screen::Playing));
         let events = game.ui.options.back(&mut game.settings);
         assert!(events.contains(&Event::Close));
         game.handle_option_events(events).unwrap();

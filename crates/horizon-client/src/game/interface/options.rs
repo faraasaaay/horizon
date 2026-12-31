@@ -637,7 +637,7 @@ impl Game<'_> {
                 Event::Close => {
                     self.settings.save(&Self::options_path());
                     let to_game = self.options_from_title;
-                    let back = if let Some(screen) = self.panel.recipes_settings_return.take() {
+                    let back = if let Some(screen) = self.mod_settings_return.take() {
                         screen
                     } else if std::mem::take(&mut self.options_to_world_options) {
                         Screen::WorldOptions

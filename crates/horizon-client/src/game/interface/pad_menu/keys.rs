@@ -43,7 +43,6 @@ impl Game<'_> {
         self.pad_keyboard_captures()
             || playing_screen(Screen::Chat)
             || (playing_screen(Screen::Creative) && self.creative_screen.tab().search)
-            || self.mod_browser_typing()
             || self.station_typing()
             || self.screen == Screen::CommandBlock
             || self.screen == Screen::Win

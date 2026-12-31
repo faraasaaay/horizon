@@ -645,7 +645,6 @@ impl Game<'_> {
         }
         let effect_tip = self.draw_inventory_effects(batch, (ox, oy), Creative::WIDTH as i32);
         self.draw_creative_pages(batch, ox, oy);
-        let browser_tip = self.draw_mod_browser(batch);
         self.draw_screen_phase(batch, horizon_client::screen_draw::RenderPhase::Foreground);
         self.draw_carried(batch);
         if tab.inventory {
@@ -678,9 +677,7 @@ impl Game<'_> {
             let title = self.creative_tab_title(t);
             self.tooltip(batch, &title, cursor.0, cursor.1);
         }
-        if let Some(tooltip) = browser_tip {
-            self.draw_mod_browser_tooltip(batch, tooltip);
-        }
+        self.draw_transfer_warning(batch);
     }
     pub(super) fn creative_trash_hovered(batch: &HudBatch, cursor: (f32, f32)) -> bool {
         let (ox, oy) = Self::creative_origin(batch);
@@ -753,9 +750,6 @@ impl Game<'_> {
     }
     pub(super) fn click_creative(&mut self, right: bool) {
         let cursor = self.cursor.input();
-        if self.mod_browser_press(right) {
-            return;
-        }
         let Some(size) = self
             .renderer
             .as_ref()

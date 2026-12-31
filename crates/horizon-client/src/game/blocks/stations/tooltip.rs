@@ -498,7 +498,6 @@ impl Game<'_> {
             HookId::RenderTooltipGatherComponents,
             HookId::AddAttributeTooltips,
             HookId::GatherSkippedAttributeTooltips,
-            HookId::FluidTooltip,
         ]
         .iter()
         .any(|h| mod_api::__private::listened(*h))

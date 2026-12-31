@@ -2347,7 +2347,6 @@ impl Game<'_> {
             || self.recipe_search_focused()
             || self.station_typing()
             || self.dialog_typing()
-            || self.mod_browser_typing()
             || matches!(
                 self.screen,
                 Screen::CommandBlock | Screen::BlockEditor | Screen::Social | Screen::DebugOptions

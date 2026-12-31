@@ -961,7 +961,7 @@ impl Game<'_> {
         self.click_inventory_inner(right, false);
     }
     fn click_inventory_inner(&mut self, right: bool, try_book: bool) {
-        if self.mod_browser_press(right) || self.mount_click(right) {
+        if self.mount_click(right) {
             return;
         }
         if try_book && self.recipe_book_click(right) {
