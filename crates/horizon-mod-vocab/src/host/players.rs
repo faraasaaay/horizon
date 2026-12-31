@@ -488,20 +488,6 @@ pub trait PlayersClientHost {
     #[access(ClientSetup)]
     fn local_equipment(&self, slot: EquipmentSlot) -> Option<ItemStack>;
     /// Side: client.
-    /// Swap the local player's chest armor (container slot 561) with an inventory slot
-    /// `slot` (0..36) using pickup clicks, as a player dragging the chest armor would. True
-    /// when the swap was made (the chest armor stack changed); false, with nothing changed,
-    /// outside a logged-in client world, for a slot past the 36, for a spectator, while the
-    /// hand holds a stack, or when the creative screen or a non-inventory container (chest,
-    /// furnace, crafting table, etc.) is open — chest armor slot 561 is clickable only while
-    /// the player's own inventory menu is active. Horizon's default mode (integrated
-    /// singleplayer and multiplayer) runs over `remote`, so each click goes out as a
-    /// `ContainerClick`; otherwise the click is applied locally and nothing is sent. Returns
-    /// `true` only when the chest armor stack changed versus the value before the swap —
-    /// swapping two identical stacks returns `false`.
-    #[access(WorldOnly)]
-    fn swap_chest_armor(&mut self, slot: u8) -> bool;
-    /// Side: client.
     /// The local player's view as yaw and pitch (degrees), in the same form
     /// [`Self::set_local_rotation`] stores: yaw unwrapped (the server wraps it) and pitch
     /// clamped to -90..90. This is the client's current live view angles: a mod set, one set by
@@ -1150,14 +1136,6 @@ pub trait PlayersBackend {
     /// and `player_stop_spectating_entity` tell the changes.
     #[access(WorldOnly)]
     fn player_spectator_target(&self, player: PlayerRef) -> Option<Option<EntityRef>>;
-    /// Side: server.
-    /// Whether a terrain view a mod selected for that player (`player_set_terrain_view`) applies
-    /// to the level they are in now, so that blocks the view replaces are not what they are sent
-    /// (the engine's counterpart of Paper's anti-xray, which is built from terrain views). A mod
-    /// that copies or edits blocks for the player reads this to warn that what the client holds
-    /// is not the world. None for a stale, offline or fake player and on a client.
-    #[access(WorldOnly)]
-    fn player_anti_xray_active(&self, player: PlayerRef) -> Option<bool>;
     /// Side: server.
     /// The nickname `player_set_nickname` shows in place of the player's name, None when they
     /// have none. The outer None is a stale or offline player, or no server list.

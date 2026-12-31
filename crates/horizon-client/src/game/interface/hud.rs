@@ -127,7 +127,7 @@ impl Game<'_> {
             jumpable_vehicle && self.mount_jump_charging(),
             has_experience,
             experience_recent,
-            self.experience_bar_pinned(),
+            false,
             has_waypoints,
             vanilla_contextual_bar,
         )
@@ -448,7 +448,7 @@ impl Game<'_> {
                 self.mount_jumping(),
                 has_experience,
                 experience_recent,
-                self.experience_bar_pinned(),
+                false,
             );
             let facts = self.hud_status_facts(
                 spectator,

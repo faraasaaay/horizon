@@ -554,7 +554,6 @@ impl<'a> Game<'a> {
             spectated_effect_active: false,
             spectated_camera_last: std::cell::Cell::new(None),
             experience_display: Default::default(),
-            experience_bar_pins: Vec::new(),
             boats: Default::default(),
             leash_boats: Vec::new(),
             stand_targets: Vec::new(),

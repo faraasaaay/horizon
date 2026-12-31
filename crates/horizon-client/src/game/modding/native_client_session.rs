@@ -779,10 +779,10 @@ impl Game<'_> {
         // The clicks run on the open inventory menu: both slots must map in it
         // the same way the click path maps them, so refuse outside it instead
         // of failing silently.
-        if !self.can_click_menu_slot(a, false) {
+        if !self.can_click_menu_slot(a) {
             return false;
         }
-        if !self.can_click_menu_slot(b, false) {
+        if !self.can_click_menu_slot(b) {
             return false;
         }
         match (a < 9, b < 9) {
@@ -851,45 +851,12 @@ impl Game<'_> {
     /// session there is no named local menu and this returns false. The creative
     /// screen is always rejected. `require_chest` is true only for chest-armor
     /// swaps, which need the armor slot clickable.
-    fn can_click_menu_slot(&self, s: usize, require_chest: bool) -> bool {
+    fn can_click_menu_slot(&self, s: usize) -> bool {
         if matches!(self.screen, Screen::Creative) {
             return false;
         }
         let name = self.remote_menu().1;
         Self::menu_slot_index(&name, s).is_some()
-            && (!require_chest || Self::menu_slot_index(&name, 561).is_some())
-    }
-
-    /// Swap the local player's chest armor (container slot 561) with an inventory slot `slot`
-    /// (0..36) using pickup clicks, as a player dragging the chest armor would. True when the
-    /// swap was made (the chest armor stack changed); false, with nothing changed, outside a
-    /// logged-in client world, for a slot past the 36, for a spectator, while the hand holds a
-    /// stack, or when the creative screen or a non-inventory container (chest, furnace, crafting
-    /// table, etc.) is open — chest armor slot 561 is clickable only while the player's own
-    /// inventory menu is active. Both slots are checked against the same menu mapping the click
-    /// path uses before the first click, so there is no cursor drift. Horizon's default mode
-    /// (integrated singleplayer and multiplayer) runs over `remote`, so each click goes out as
-    /// a `ContainerClick`; otherwise the click is applied locally and nothing is sent.
-    /// Returns `true` only when `armor[1]` changed versus the value before the swap — swapping
-    /// two identical stacks returns `false`.
-    pub(in crate::game) fn swap_chest_armor(&mut self, slot: u8) -> bool {
-        if self.native_session().is_none()
-            || usize::from(slot) >= self.inventory.len()
-            || self.carried.is_some()
-            || self.spectator()
-        {
-            return false;
-        }
-        let s = usize::from(slot);
-        if !self.can_click_menu_slot(s, true) {
-            return false;
-        }
-        let before = self.armor[1].clone();
-        let swapped = self.click_inventory_slot(s, 0, horizon_client::menu::Input::Pickup)
-            && self.click_inventory_slot(561, 0, horizon_client::menu::Input::Pickup)
-            && (self.carried.is_none()
-                || self.click_inventory_slot(s, 0, horizon_client::menu::Input::Pickup));
-        swapped && self.armor[1] != before
     }
 
     /// The local player's fall-flying flag (`Player.isFallFlying`), the glide the server syncs;
@@ -2093,86 +2060,6 @@ pub(super) mod tests {
         });
     }
 
-    /// `swap_chest_armor` with a remote session and no container open: `remote_menu().1` is
-    /// `"inventory"`, slot 561 maps there, so the swap succeeds and moves the chest armor to
-    /// slot 0. Ignored in unit tests: `with_client_game` needs `HORIZON_TEST_RESOURCES`
-    /// (daily job only).
-    #[ignore = "daily"]
-    #[test]
-    fn swap_chest_armor_moves_armor_to_slot_0_with_remote_no_menu() {
-        with_client_game(|game| {
-            let _server = logged_client(game);
-            // No container open: remote_menu() is (0, "inventory").
-            let armor = ItemStack::new("minecraft:diamond_chestplate", 1);
-            let hotbar0 = ItemStack::new("minecraft:iron_chestplate", 1);
-            game.armor[1] = Some(armor.clone());
-            game.inventory[0] = Some(hotbar0.clone());
-            game.screen = Screen::Inventory;
-            game.station = None;
-            game.container = None;
-            assert!(
-                game.swap_chest_armor(0),
-                "remote inventory menu: swap succeeds"
-            );
-            assert_eq!(
-                game.armor[1].as_ref().map(|s| (s.item.as_ref(), s.count)),
-                Some(("minecraft:iron_chestplate", 1)),
-                "chest armor now holds what was in slot 0"
-            );
-            assert_eq!(
-                game.inventory[0]
-                    .as_ref()
-                    .map(|s| (s.item.as_ref(), s.count)),
-                Some(("minecraft:diamond_chestplate", 1)),
-                "chest plate moved to slot 0"
-            );
-        });
-    }
-
-    /// `swap_chest_armor` refuses on the creative screen: `click_menu_name` no longer accepts
-    /// `Screen::Creative`, so the swap is rejected before any click.
-    /// Ignored in unit tests: `with_client_game` needs `HORIZON_TEST_RESOURCES` (daily job only).
-    #[ignore = "daily"]
-    #[test]
-    fn swap_chest_armor_refuses_on_creative_screen() {
-        with_client_game(|game| {
-            let _server = logged_client(game);
-            let stack = ItemStack::new("minecraft:diamond_chestplate", 1);
-            game.armor[1] = Some(stack.clone());
-            game.screen = Screen::Creative;
-            game.station = None;
-            game.container = None;
-            let carried_before = game.carried.clone();
-            assert!(
-                !game.swap_chest_armor(0),
-                "creative screen: refuses (no slot-561 menu)"
-            );
-            assert_eq!(game.armor[1], Some(stack), "chest armor unchanged");
-            assert_eq!(game.carried, carried_before, "carried unchanged");
-        });
-    }
-
-    /// With a chest (or any container) open on the remote, `remote_menu().1` is not
-    /// `"inventory"` and slot 561 is not in that menu, so `swap_chest_armor`
-    /// must refuse before any click, leaving armor and carried untouched.
-    /// Ignored in unit tests: `with_client_game` needs `HORIZON_TEST_RESOURCES` (daily job only).
-    #[ignore = "daily"]
-    #[test]
-    fn swap_chest_armor_refuses_with_chest_open() {
-        with_client_game(|game| {
-            let _server = logged_client(game);
-            let stack = ItemStack::new("minecraft:diamond_chestplate", 1);
-            game.armor[1] = Some(stack.clone());
-            if let Some(r) = game.remote.as_mut() {
-                r.menu.set(Some((1, "minecraft:chest".to_owned())));
-            }
-            let carried_before = game.carried.clone();
-            assert!(!game.swap_chest_armor(0), "chest open: refuses");
-            assert_eq!(game.armor[1], Some(stack), "chest armor unchanged");
-            assert_eq!(game.carried, carried_before, "carried unchanged");
-        });
-    }
-
     /// `can_click_menu_slot` accepts a remote server with no menu open: `remote_menu().1` is
     /// `"inventory"`, and both an inventory slot and the armor slot 561 map in it.
     #[ignore = "daily"]
@@ -2181,9 +2068,9 @@ pub(super) mod tests {
         with_client_game(|game| {
             let _server = logged_client(game);
             game.remote.as_mut().unwrap().menu.set(None);
-            assert!(game.can_click_menu_slot(0, false), "inventory slot maps");
+            assert!(game.can_click_menu_slot(0), "inventory slot maps");
             assert!(
-                game.can_click_menu_slot(561, true),
+                game.can_click_menu_slot(561),
                 "armor slot maps (chest requirement met)"
             );
         });
@@ -2203,11 +2090,11 @@ pub(super) mod tests {
                 .menu
                 .set(Some((1, "minecraft:furnace".to_owned())));
             assert!(
-                !game.can_click_menu_slot(0, true),
+                !game.can_click_menu_slot(0),
                 "furnace: slot 0 refused (armor slot 561 absent)"
             );
             assert!(
-                !game.can_click_menu_slot(561, true),
+                !game.can_click_menu_slot(561),
                 "furnace: armor slot refused"
             );
         });
@@ -2226,11 +2113,11 @@ pub(super) mod tests {
             game.station = None;
             game.container = None;
             assert!(
-                !game.can_click_menu_slot(0, false),
+                !game.can_click_menu_slot(0),
                 "creative: hotbar slot refused"
             );
             assert!(
-                !game.can_click_menu_slot(561, true),
+                !game.can_click_menu_slot(561),
                 "creative: armor slot refused"
             );
         });

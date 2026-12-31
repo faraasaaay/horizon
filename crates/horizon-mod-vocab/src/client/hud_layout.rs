@@ -252,11 +252,11 @@ pub struct HudStatusFacts {
     pub has_experience: bool,
     /// Whether experience changed recently enough to prioritize its bar.
     pub experience_recent: bool,
-    /// Whether an enabled mod's experience-bar pin (`set_experience_bar_pinned`) is in force.
+    /// Always `false`: nothing pins the experience bar. Kept so the facts keep their layout.
     pub experience_pinned: bool,
     /// Whether the player has tracked waypoints.
     pub has_waypoints: bool,
-    /// The contextual bar vanilla would choose from these facts (including any experience-bar pin).
+    /// The contextual bar vanilla would choose from these facts.
     pub vanilla_contextual_bar: ContextualBar,
 }
 impl HudStatusFacts {

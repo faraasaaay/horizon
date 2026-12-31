@@ -454,14 +454,6 @@ on it instead of re-deriving the choice from the waypoint, mount and experience 
 cannot see the jump recharge or the experience window's exceptions. It reports the choice, not
 whether the HUD is drawn: F1 still hides the drawing. Outside a client world it is `Empty`.
 
-`host.set_experience_bar_pinned(true)` pins vanilla's own experience bar as the contextual bar for
-your mod, so it stays up over the locator bar with your layer painted over it; `false` releases
-your mod's pin. Each mod holds its own pin, and the bar stays pinned while any enabled mod holds
-one. The pin never beats the jump bar: while the player controls a jumpable mount it is
-suppressed, the vanilla choice stands, and it takes effect again on dismount. In creative and
-spectator there is no experience bar to pin. Set it from a tick or setup when a setting changes,
-not from a draw hook; it returns `false`, recording nothing, when the call is not a mod's.
-
 ## Where vanilla's layers drew
 
 A widget that keeps clear of vanilla's HUD reads where a layer drew with

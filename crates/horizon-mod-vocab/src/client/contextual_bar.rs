@@ -1,4 +1,4 @@
-//! `current_contextual_bar()` reads the HUD's contextual-bar choice; `set_experience_bar_pinned(pinned)` pins the experience bar over the locator bar for the calling mod. Bundles need "hooks": @API:current_contextual_bar@.
+//! `current_contextual_bar()` reads the HUD's contextual-bar choice. Bundles need "hooks": @API:current_contextual_bar@.
 
 /// Which bar sits above the hotbar (`Hud.ContextualInfo`): the jump bar,
 /// the locator bar, the experience bar, or none. The read is the HUD's own
@@ -22,8 +22,8 @@ pub enum ContextualBar {
 impl ContextualBar {
     /// `Hud.nextContextualInfoState`. `jumping` includes charging and the vehicle's jump cooldown;
     /// `recent_experience` means experience changed within the last 100 ticks; `experience_pinned`
-    /// is whether an enabled mod's `set_experience_bar_pinned` pin is in force (preferring the
-    /// experience bar over the locator bar while not controlling a jumpable vehicle).
+    /// prefers the experience bar over the locator bar while not controlling a jumpable
+    /// vehicle; Horizon itself passes `false`.
     pub fn next(
         waypoints: bool,
         jumpable_vehicle: bool,
