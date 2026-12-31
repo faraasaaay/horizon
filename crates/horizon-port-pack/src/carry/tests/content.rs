@@ -323,7 +323,7 @@ fn a_recipe_making_a_liquid_is_carried() {
         recipe(r#"[{"amount": 250, "id": "example:gas"}, {"count": 1, "id": "example:gas"}]"#);
     // An item's name with an amount is an item still: a liquid has an `id`.
     let item = recipe(r#"[{"amount": 1, "item": "example:ghost"}]"#);
-    // A type of the mod's own with a time: a machine only makes items, so the recipe stays one.
+    // A type of the mod's own with a time: it is kept as it is.
     let boil = r#"{"type": "example:boiling", "ingredient": {"item": "example:dust"}, "time": 100, "result": {"amount": 250, "id": "example:gas"}}"#;
     let model: &[u8] = br#"{"parent": "minecraft:item/generated"}"#;
     write_jar(
@@ -340,7 +340,6 @@ fn a_recipe_making_a_liquid_is_carried() {
     );
     let out = dir.join("out");
     let report = carry_alone(&jar, &out).unwrap();
-    assert_eq!((report.machines, report.machine_recipes), (0, 0));
     assert!(report.recipes_kept.contains(&"boil.json".to_owned()));
     assert!(out.join("carry/data/example/recipe/boil.json").exists());
     assert_eq!(
@@ -533,90 +532,6 @@ fn a_jar_version_the_game_cant_read_is_made_readable() {
         assert!(manifest.is_ok(), "{version:?}: {manifest:?}");
         assert_eq!(manifest.unwrap().version, written, "{version:?}");
     }
-    fs::remove_dir_all(&dir).unwrap();
-}
-
-/// A mod's own processing recipes become machine declarations the content
-/// loader reads, grouped by recipe type; another mod's type stays out, and a
-/// recipe the game would refuse (an undeclared result) leaves its machine out.
-#[test]
-fn machine_recipes_become_machine_declarations() {
-    let dir = temp_dir("machines");
-    let jar = dir.join("machines.jar");
-    let model: &[u8] = br#"{"parent": "minecraft:item/generated"}"#;
-    write_jar(
-        &jar,
-        &[
-            ("assets/example/models/item/crusher.json", model),
-            ("assets/example/models/item/dust.json", model),
-            (
-                "assets/example/blockstates/crusher.json",
-                br#"{"variants": {"": {"model": "example:block/crusher"}}}"#,
-            ),
-            (
-                "data/example/recipe/crushing/iron.json",
-                br#"{"type": "example:crushing", "ingredients": [{"item": "example:dust"}], "result": {"id": "example:dust", "count": 2}, "processing_time": 100, "energy": 20}"#,
-            ),
-            (
-                "data/example/recipe/crushing/gold.json",
-                br#"{"type": "example:crushing", "ingredients": [{"tag": "c:raw_materials"}], "result": {"item": "example:dust"}, "processing_time": 60}"#,
-            ),
-            (
-                "data/example/recipe/crushing/ghost.json",
-                br#"{"type": "example:crushing", "ingredients": [{"item": "example:dust"}], "result": {"id": "example:ghost"}, "processing_time": 10}"#,
-            ),
-            (
-                "data/example/recipe/from_ghost.json",
-                br#"{"type": "minecraft:crafting_shapeless", "ingredients": [{"item": "example:ghost"}], "result": {"id": "example:dust"}}"#,
-            ),
-            (
-                "data/example/recipe/shaped_ghost.json",
-                br##"{"type": "minecraft:crafting_shaped", "pattern": ["#"], "key": {"#": {"item": "example:ghost"}}, "result": {"id": "example:dust"}}"##,
-            ),
-            (
-                "data/example/recipe/other.json",
-                br#"{"type": "other:crushing", "ingredients": [{"item": "example:dust"}], "result": {"id": "example:dust"}, "time": 10}"#,
-            ),
-        ],
-    );
-    let out = dir.join("out");
-    let report = carry_alone(&jar, &out).unwrap();
-    assert_eq!((report.machines, report.machine_recipes), (1, 2));
-    assert_eq!(
-        report.recipes_unregistered,
-        [
-            "data/example/recipe/crushing/ghost.json",
-            "data/example/recipe/from_ghost.json",
-            "data/example/recipe/shaped_ghost.json",
-        ]
-    );
-    // Converted machine recipes are no longer reported as kept unknown types.
-    assert!(
-        !report
-            .recipes_kept
-            .iter()
-            .any(|f| f == "crushing/iron.json" || f == "crushing/gold.json")
-    );
-    assert!(report.recipes_kept.iter().any(|f| f == "other.json"));
-    let machine: Value = serde_json::from_slice(
-        &fs::read(out.join("carry/data/example/horizon/machine/crushing.json")).unwrap(),
-    )
-    .unwrap();
-    let recipes = machine["recipes"].as_array().unwrap();
-    assert_eq!(recipes.len(), 2);
-    assert_eq!(recipes[0]["inputs"], json!(["example:dust"]));
-    assert_eq!(recipes[0]["time"], 100);
-    assert_eq!(recipes[0]["energy"], 20);
-    assert_eq!(
-        recipes[1]["outputs"],
-        json!([{"id": "example:dust", "count": 1}])
-    );
-    // The content loader reads it as a machine.
-    let carried = out.join("carry");
-    let package = horizon_mod_package::Package::read(&carried).unwrap();
-    let content = horizon_mod_package::Content::read(&carried, &package.manifest).unwrap();
-    assert_eq!(content.machines.len(), 1);
-    assert_eq!(content.machines[0].id, "example:crushing");
     fs::remove_dir_all(&dir).unwrap();
 }
 

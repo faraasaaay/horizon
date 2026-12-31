@@ -15,7 +15,6 @@ use std::{
 mod registration;
 mod upgrade;
 
-pub(crate) use registration::makes_liquid;
 use registration::{
     drop_unanswered_conditions, manifest_version, own_recipe_path, recipe_never_read, recipe_off,
     stone_template, tagged_armor, tagged_pickaxe, tags_used, unregistered_files,
@@ -175,12 +174,6 @@ pub struct Report {
     pub convention_biome_tags: usize,
     /// The loader's convention item tags the recipes name, carried or merged into the mod's.
     pub convention_item_tags: usize,
-    /// Machine declarations written from the mod's own processing recipes.
-    #[serde(skip_serializing_if = "is_zero")]
-    pub machines: usize,
-    /// Processing recipes they hold.
-    #[serde(skip_serializing_if = "is_zero")]
-    pub machine_recipes: usize,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -558,8 +551,6 @@ pub fn carry(
     // The convention item tags the mod's own item tags include (`#c:dusts/redstone` in its
     // `c:dusts`): they need the loader's as much as a recipe naming them does.
     let mut item_tag_conventions = BTreeSet::new();
-    // Recipes of the mod's own types, by (zip entry, recipe file, json), for machine declarations.
-    let mut machine_files: Vec<(String, String, Value)> = Vec::new();
     let set_tags = crate::worldgen::structure_set_tags(&mut zip);
     let piece_counts = crate::worldgen::piece_counts(&mut zip);
     let mut java_carvers = crate::worldgen::java_carvers(&mut zip);
@@ -692,15 +683,6 @@ pub fn carry(
                     }
                     if upgraded || renamed || answered {
                         bytes = serde_json::to_vec_pretty(&recipe).unwrap_or(bytes);
-                    }
-                    // A custom type of the mod's own is a machine's, if its
-                    // recipes are plain processing ones ([crate::machine]).
-                    if recipe["type"]
-                        .as_str()
-                        .and_then(|t| t.split_once(':'))
-                        .is_some_and(|(ns, _)| ns == id.as_str())
-                    {
-                        machine_files.push((name.clone(), file.to_owned(), recipe.clone()));
                     }
                 }
             } else if let Some(kind) = rel
@@ -1249,50 +1231,6 @@ pub fn carry(
     report
         .recipes_moved
         .retain(|_, to| !unregistered.contains(to));
-    // A mod's own processing recipes become machine declarations the game ticks
-    // from when no native mod claims the block (`horizon/machine/`). A recipe
-    // moved to `outside/` above leaves its machine out too.
-    let carried: Vec<(&str, &Value)> = machine_files
-        .iter()
-        .filter(|(entry, _, _)| !report.recipes_unregistered.contains(entry))
-        .map(|(_, file, recipe)| (file.as_str(), recipe))
-        .collect();
-    let mut converted_files: BTreeMap<&str, usize> = BTreeMap::new();
-    for (kind, (machine, sources)) in crate::machine::machines_with_files(carried, id) {
-        let Some((ns, path)) = kind.split_once(':') else {
-            continue;
-        };
-        // The type names a folder under machine/: no component may climb out of it.
-        if !crate::machine::safe_path(path) {
-            continue;
-        }
-        let bytes = serde_json::to_vec_pretty(&machine).unwrap_or_default();
-        // The loader refuses a declaration file this big, and the whole mod with it.
-        if bytes.len() as u64 > horizon_mod_package::content::MAX_FILE {
-            continue;
-        }
-        write(
-            &inside.join(format!("data/{ns}/horizon/machine/{path}.json")),
-            &bytes,
-        )?;
-        report.machines += 1;
-        report.machine_recipes += machine.recipes.len();
-        for file in sources {
-            *converted_files.entry(file).or_default() += 1;
-        }
-    }
-    // Recipes written as machine declarations are ported, not skipped custom types.
-    if !converted_files.is_empty() {
-        report
-            .recipes_kept
-            .retain(|f| match converted_files.get_mut(f.as_str()) {
-                Some(n) if *n > 0 => {
-                    *n -= 1;
-                    false
-                }
-                _ => true,
-            });
-    }
     let q = |s: &str| toml::Value::String(s.to_owned()).to_string();
     if folder != *id {
         report.namespaces.retain(|n| *n != folder);

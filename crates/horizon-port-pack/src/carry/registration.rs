@@ -282,7 +282,7 @@ fn own_components(v: &Value, owned: &[&str]) -> bool {
 
 /// Whether one of a recipe's results is a liquid, as NeoForge's `FluidStack` writes one: `{"id", "amount"}`,
 /// where an item stack has a `count`.
-pub(crate) fn makes_liquid(result: &Value) -> bool {
+fn makes_liquid(result: &Value) -> bool {
     result["id"].is_string() && result["amount"].is_number() && result.get("count").is_none()
 }
 

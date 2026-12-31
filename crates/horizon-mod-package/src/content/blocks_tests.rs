@@ -1,80 +1,10 @@
 // Included in content/tests.rs to keep test paths unchanged.
 
+/// Packs the port pack carried before machine declarations were removed still load.
 #[test]
-fn machine_recipes_are_read_and_checked() {
-    let files: &[(&str, &[u8])] = &[(
-        "data/ruby/horizon/machine/crushing.json",
-        br##"{"recipes": [
-            {"inputs": ["minecraft:iron_ore", "#c:raw_materials"],
-             "outputs": [{"id": "ruby:gem", "count": 2}, {"id": "minecraft:gravel", "chance": 0.25}],
-             "time": 200, "energy": 400}
-        ]}"##,
-    )];
-    let content = hmod("machines", MANIFEST_TEXT, files).unwrap();
-    let machine = &content.machines[0];
-    assert_eq!(machine.id, "ruby:crushing");
-    let recipe = &machine.recipes[0];
-    assert_eq!(
-        recipe.inputs,
-        [
-            serde_json::json!("minecraft:iron_ore"),
-            serde_json::json!("#c:raw_materials")
-        ]
-    );
-    assert_eq!(
-        recipe.outputs,
-        [
-            MachineOutput {
-                id: "ruby:gem".into(),
-                count: 2,
-                chance: None
-            },
-            MachineOutput {
-                id: "minecraft:gravel".into(),
-                count: 1,
-                chance: Some(0.25)
-            }
-        ]
-    );
-    assert_eq!((recipe.time, recipe.energy), (200, 400));
-    for (case, text, why) in [
-        ("machine-empty", r#"{"recipes": []}"#, "no recipes"),
-        (
-            "machine-input",
-            r#"{"recipes": [{"inputs": [1], "outputs": [{"id": "ruby:gem"}], "time": 1}]}"#,
-            "ingredient",
-        ),
-        (
-            "machine-output",
-            r#"{"recipes": [{"inputs": ["minecraft:stone"], "outputs": [{"id": "Gem"}], "time": 1}]}"#,
-            "namespaced",
-        ),
-        (
-            "machine-count",
-            r#"{"recipes": [{"inputs": ["minecraft:stone"], "outputs": [{"id": "ruby:gem", "count": 0}], "time": 1}]}"#,
-            "count is 1 to 99",
-        ),
-        (
-            "machine-chance",
-            r#"{"recipes": [{"inputs": ["minecraft:stone"], "outputs": [{"id": "ruby:gem", "chance": 2.0}], "time": 1}]}"#,
-            "chance is 0 to 1",
-        ),
-        (
-            "machine-time",
-            r#"{"recipes": [{"inputs": ["minecraft:stone"], "outputs": [{"id": "ruby:gem"}], "time": 0}]}"#,
-            "time is 1 or more",
-        ),
-        (
-            "machine-field",
-            r#"{"recipes": [{"inputs": ["minecraft:stone"], "outputs": [{"id": "ruby:gem"}], "time": 1, "slots": 2}]}"#,
-            "unknown field",
-        ),
-    ] {
-        let name = format!("data/ruby/horizon/machine/{case}.json");
-        let files: &[(&str, &[u8])] = &[(name.as_str(), text.as_bytes())];
-        let e = hmod(case, MANIFEST_TEXT, files).unwrap_err();
-        assert!(e.contains(why), "{case}: {e}");
-    }
+fn an_old_machine_declaration_is_skipped() {
+    let files: &[(&str, &[u8])] = &[("data/ruby/horizon/machine/crushing.json", b"not read")];
+    hmod("machines", MANIFEST_TEXT, files).unwrap();
 }
 
 #[test]

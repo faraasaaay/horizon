@@ -19,7 +19,6 @@ pub mod inventory;
 pub mod jar;
 pub(crate) mod legacy_structure_mods;
 mod lithostitched;
-pub mod machine;
 pub mod modrinth;
 pub mod net;
 pub mod oracle;

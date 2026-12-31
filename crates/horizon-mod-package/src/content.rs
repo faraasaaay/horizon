@@ -1,7 +1,7 @@
 //! A content mod's `assets/` and `data/` (API 0.2, docs/modpacks.md): the
 //! files it adds to the game's resource tree, and the blocks, items, mob
-//! effects, entity types, menu types and processing machines it declares in
-//! `data/<id>/horizon/{block,item,mob_effect,entity_type,menu,machine}/`.
+//! effects, entity types and menu types it declares in
+//! `data/<id>/horizon/{block,item,mob_effect,entity_type,menu}/`.
 //!
 //! Content is data, not code: nothing here executes. What a mod
 //! may add is fenced instead. Its own namespaces (its id and the ones its
@@ -13,7 +13,7 @@
 //! share a namespace ([`clash`]).
 use crate::manifest::Manifest;
 pub use horizon_core::arm_pose::ArmPose;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
     io::Read,
@@ -216,8 +216,6 @@ pub struct Content {
     /// Block entity types declared by native code, not content files.
     pub block_entity_types: Vec<BlockEntityType>,
     pub menu_types: Vec<MenuType>,
-    /// Processing machines its recipes run, by id.
-    pub machines: Vec<Machine>,
     /// Entity-context shapes it gives vanilla blocks, from its files and its code.
     pub vanilla_shapes: Vec<VanillaBlockShapes>,
     /// The namespaces it owns: the mod id, then the manifest's `namespaces`.
@@ -356,7 +354,6 @@ impl Content {
             entity_types: Vec::new(),
             block_entity_types: Vec::new(),
             menu_types: Vec::new(),
-            machines: Vec::new(),
             vanilla_shapes: Vec::new(),
             namespaces: manifest.owned_namespaces().map(str::to_owned).collect(),
         };
@@ -383,7 +380,6 @@ impl Content {
             entity_types: Vec::new(),
             block_entity_types: Vec::new(),
             menu_types: Vec::new(),
-            machines: Vec::new(),
             vanilla_shapes: Vec::new(),
             namespaces: vec![namespace.to_owned()],
         }

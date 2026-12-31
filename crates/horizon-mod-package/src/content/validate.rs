@@ -13,7 +13,6 @@ impl Content {
         let mut fluid_interactions = Vec::new();
         let mut types = Vec::new();
         let mut menus = Vec::new();
-        let mut machines = Vec::new();
         let mut vanilla_shapes = Vec::new();
         for name in &self.files {
             let mut parts = name.splitn(3, '/');
@@ -64,13 +63,14 @@ impl Content {
                 types.push((kind, name.clone()));
             } else if let Some(menu) = parse("menu") {
                 menus.push((menu, name.clone()));
-            } else if let Some(machine) = parse("machine") {
-                machines.push((machine, name.clone()));
+            } else if parse("machine").is_some() {
+                // Removed: nothing ran these. Packs carried earlier still hold them,
+                // so they are skipped rather than refused.
             } else if parse("vanilla_block_shapes").is_some() {
                 vanilla_shapes.push(name.clone());
             } else {
                 return Err(format!(
-                    "{name}: data/{id}/horizon/ holds block/, item/, mob_effect/, potion/, creative_tab/, fluid/, fluid_interaction/, entity_type/, menu/, machine/ and vanilla_block_shapes/*.json only"
+                    "{name}: data/{id}/horizon/ holds block/, item/, mob_effect/, potion/, creative_tab/, fluid/, fluid_interaction/, entity_type/, menu/ and vanilla_block_shapes/*.json only"
                 ));
             }
         }
@@ -559,15 +559,6 @@ impl Content {
                 }
             }
             self.menu_types.push(MenuType { id: menu, ..file });
-        }
-        for (machine, name) in machines {
-            let file: Machine =
-                serde_json::from_slice(&reader.read(&name)?).map_err(|e| format!("{name}: {e}"))?;
-            file.check().map_err(|e| format!("{name}: {e}"))?;
-            self.machines.push(Machine {
-                id: machine,
-                ..file
-            });
         }
         // After every menu, so a block may name one declared in a later file.
         let menu_ids: BTreeSet<&str> = self.menu_types.iter().map(|m| m.id.as_str()).collect();
