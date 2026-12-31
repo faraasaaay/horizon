@@ -2,6 +2,7 @@
 # `item <surface id>` or `call <call key>`, then `#<issue or PR>`, then what replaces it, two spaces apart. CI
 # refuses any other removal, and a line whose entry still exists. A retired call key is never used for another call.
 item capability:horizon:kinetic  #32397  a library mod's own block capability and network
+item fn:advance_angle  #32397  a library mod's own block capability and network
 item fn:kinetic_graph_at  #32397  a library mod's own block capability and network
 item fn:kinetic_info_at  #32397  a library mod's own block capability and network
 item fn:kinetic_speed_at  #32397  a library mod's own block capability and network
