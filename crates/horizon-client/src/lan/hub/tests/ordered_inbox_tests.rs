@@ -270,46 +270,9 @@ fn a_line_said_in_a_region_stays_there_and_is_kept_for_the_others() {
     assert_eq!(other.guests[0].chat_index, 1);
     drop(other_out);
 
-    // The chat filter is the server's one: the region's hub holds the same, and a line it refuses is handled in
-    // the region too (the hit is counted in the shared filter, the sender told by their region).
-    struct Words;
-    impl horizon_server_files::chat_guard::ChatGuard for Words {
-        fn matches(&self, text: &str) -> bool {
-            text.contains("badword")
-        }
-        fn muted(&self, _: u128, _: i64) -> Option<&horizon_server_files::chat_guard::Mute> {
-            None
-        }
-        fn mutes(&self, _: i64) -> Vec<&horizon_server_files::chat_guard::Mute> {
-            Vec::new()
-        }
-        fn mute(&mut self, _: u128, _: &str, _: Option<i64>, _: &str, _: Option<String>) {}
-        fn strike(
-            &mut self,
-            _: u128,
-            _: &str,
-            _: i64,
-        ) -> (u32, horizon_server_files::chat_guard::Action) {
-            (1, horizon_server_files::chat_guard::Action::Refused)
-        }
-        fn unmute(&mut self, _: &str) -> Option<String> {
-            None
-        }
-        fn log(
-            &mut self,
-            _: i64,
-            _: &str,
-            _: u128,
-            _: horizon_server_files::chat_guard::Place,
-            _: u32,
-            _: horizon_server_files::chat_guard::Action,
-            _: &str,
-        ) -> Result<(), String> {
-            Ok(())
-        }
-    }
+    // The region shares the server's word list for text_allowed queries.
     let (mut hub, _out) = hub_with_a_guest();
-    hub.set_chat_filter(Some(Box::new(Words)));
+    hub.chat_filter = Some(std::sync::Arc::new(|text| text.contains("badword")));
     assert!(hub.region_handles(&say("hello")));
     assert!(hub.region_handles(&say("a badword here")));
     let mut region = hub.region_shell();
