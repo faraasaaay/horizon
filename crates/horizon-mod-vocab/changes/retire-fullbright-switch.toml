@@ -1,0 +1,5 @@
+ids = ["call:ClientHost::fullbright", "call:ClientHost::set_fullbright", "method:prelude::ClientOptionsClientHost::fullbright", "method:prelude::ClientOptionsClientHost::set_fullbright"]
+why = "Removes the calls that read and set Horizon's own fullbright extra (tools/mod_api_retired.txt). The extra, its setting and its key stay."
+migrate = "There is no replacement call. A native mod that wants full light draws it itself with a mixin on the lightmap; a wasm mod cannot."
+breaks_published = "Mods that call one of the removed methods stop compiling."
+refuses_wasm = "A built wasm mod that names one of these calls in its uses table, or that has no uses table and imports one, is refused at load."
