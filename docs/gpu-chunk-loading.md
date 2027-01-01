@@ -164,6 +164,32 @@ light, 4,472 with terrain and saves, 4,843 with all three.
 `VmRSS` counts the driver's host-visible memory twice, as file and as shared pages. Counted once (`RssAnon` + `RssFile`),
 terrain takes 216 MB more RAM than the setting off at render distance 32, and all three stages 368 MB.
 
+### Flying very fast
+
+In spectator mode at hundreds of blocks a second, chunks arrived in time and were drawn too late: at 400 and render
+distance 32, 94% of the view was loaded but only 26% of the half ahead of the player was drawn. Meshes were made nearest
+first, so half of that work went into terrain behind the player. Since `c7ae2bae033`, from about 64 blocks a second:
+
+- jobs are ranked from a point up to three quarters of the view ahead of the player (`streaming/heading.rs`),
+- half as many meshes again may wait at once, because the workers ran out of them before the next frame,
+- with the setting on, the steps that make a chunk go before meshes.
+
+At any speed, a worker that ends a decoration goes on with one that waited for it. Through the queue, the longest line of
+decorations at 600 blocks a second spent 40% of its time waiting for a worker. None of this changes the order chunks are
+decorated in.
+
+2027-01-01, render distance 32, 60 FPS cap, 10 s flights, means of three in turn, Ryzen 5 5600X, RTX 4060. "In view"
+counts chunks whose meshes are all made, against the full view at rest:
+
+| Blocks a second, setting | In view ahead: before | after | Whole view: before | after | 1% low FPS: before | after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 400, on | 26% | 63% | 50% | 72% | 42 | 40 |
+| 600, on | 9% | 23% | 35% | 34% | 40 | 40 |
+| 400, off | 3% | 8% | 26% | 33% | 51 | 48 |
+
+At 200 nothing changes: the view was full already. At 600 the processor is full. `/pregen` keeps its rate (4,849 saved
+chunks a second against 4,908, three rounds) and its processor time.
+
 ### Long runs
 
 Runs of 160,801 chunks used to vary from 3,950 to 5,814 saved chunks a second. The slow ones used no more CPU: the region writer
@@ -205,6 +231,10 @@ Tried in the real game and left out:
 - **Placing ores by layers, or keeping what jigsaw pieces face.** No gain beyond the noise (jigsaw: 5,031 saved against 5,093).
 - **A verifier of our own that compares a stream while decoding it.** The full zlib check now runs beside the deflater and
   doesn't hold it up, so a second decoder to trust isn't worth it.
+- **Terrain further ahead of a fast player.** It was ready within 4 to 11 ms already.
+- **More decorations waiting at once, or fewer.** At 600 blocks a second 704 is about right: with 264 the view was emptier, with
+  2,816 no fuller.
+- **Twice the meshes for a fast player.** The same view as with half as many again, at a lower 1% low (36 against 42 FPS).
 - **Full LTO and a higher inline limit.** Neither improved saved throughput consistently.
 
 ## What to measure next
