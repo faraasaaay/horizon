@@ -23,6 +23,7 @@ mod can ship with the game. Existing published contracts keep their [SDK guarant
 Use the [design form](https://github.com/horizon-rust/horizon/issues/new?template=design.yml) for new public mod
 API, hooks, host or wire contracts, platform crates, non-vanilla gameplay systems and built-in features that
 could be mods. Bundling a mod with Horizon also needs review, even when it uses only the existing SDK.
+For a move of an existing client extra, check [the standing design](#moving-an-existing-client-extra) first.
 Explain why it should ship with the game, who enables it and what happens to existing settings and saves
 if it is disabled. This applies at any size, even if the addition fixes a port. Ordinary fixes, vanilla parity,
 internal optimizations, code moves, tests and docs that introduce none of these follow the normal process.
@@ -59,6 +60,40 @@ For an existing issue, use the same seven `###` headings. A short answer to each
    An edited decision command puts the design on hold until a reviewer posts a fresh decision.
    Agents must leave these decisions to people.
 
+### Moving an existing client extra
+
+[The standing proposal](https://github.com/horizon-rust/horizon/issues/32584) covers four moves, one
+per PR. It applies only while the issue is open and an independent council member has recorded the
+council's decision using the bot's current approval command. The reviewer must be independent of
+both authors. An edit to the proposal requires a fresh decision.
+
+| Existing behavior | New bundled mod | Stays in Horizon |
+| --- | --- | --- |
+| Retry rules and timing | `horizon_reconnect` | Connection, countdown, cancellation and menu compatibility |
+| Fullbright controls | `horizon_fullbright` | Lighting and multiplayer restrictions |
+| Dynamic light source selection | `horizon_dynamic_lights` | Rendering, interpolation and world access |
+| PvP counters | `horizon_pvp_hud` | Confirmed events, visibility rules and HUD layout |
+
+1. Check the standing decision before starting. Claim a separate issue for the move. Keep #32584 open.
+2. Put `Design: #32584` on its own line and use `Fixes` for the individual issue. Show what leaves the
+   client, why any internal adapter is needed and how to disable and re-enable the mod.
+3. Check published mod callers. Test a new install and an upgrade with existing settings, including
+   explicit opt-outs. Preserve saves, bindings, per-player defaults and server restrictions. Show what
+   happens if the provider is unavailable or a pack supplies its own mod list. Measure changes to hot paths.
+4. The bot, required check and queue check the actual diff again on every revision. A qualifying move
+   needs no additional PR design command. Normal technical review, proof, CI and code owners still apply.
+
+The gate checks a fixed set of paths on the base branch, moved declarations, test changes, package
+identity, client registration and other design signals. Reviewers still need to verify behavior and
+the size of the adapter. Use `/design hold` on one PR to stop it or on #32584 to suspend all moves.
+After a PR hold, the bot gives an independent reviewer a command to restore coverage for that move
+and later qualifying pushes on that PR. A redirect with `/design mod` still takes precedence.
+
+Split unrelated work out. New settings or gameplay, general host capabilities, SDK or wire changes,
+platform crates, server behavior and bundling an archived mod such as Minimap need their own design.
+If the gate cannot establish the move, use the ordinary process. Remove each entry from
+`tools/ci/design_gate.py` after the move ships.
+
 ### Reading the labels
 
 | Label | Next step |
@@ -70,8 +105,9 @@ For an existing issue, use the same seven `###` headings. A short answer to each
 
 **Already open PRs** stay open. The rollout leaves existing claims and checks alone. The next edit,
 push or `/design check` refreshes the note. The merge queue checks the current design even if the PR
-passed CI before rollout. For an affected PR, reuse its existing issue, add the seven answers and get
-both decisions before queueing. If a queue check failed, queue the PR again after approval.
+passed CI before rollout. Unless the standing design covers the PR, reuse its existing issue, add
+the seven answers and get both decisions before queueing. If a queue check failed, queue the PR again
+after approval.
 
 **Reviewers** should check whether an existing hook or a shared library already suffices and compare the
 diff with the approved primitive. Use `/design hold` for a missed case, including a gameplay rule inside

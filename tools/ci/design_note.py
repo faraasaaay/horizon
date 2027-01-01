@@ -114,8 +114,9 @@ def publish(api, event, mode):
     if signals:
         info.append("Detected " + ", ".join(signals) + ".")
     if is_pr and decision.label:
-        info.append(f"Head `{item['head']['sha'][:12]}`. After issue approval, comment `/design check` here. "
-                    "After scope approval, re-run any failed checks.")
+        guidance = ("After an issue decision, comment `/design check` here to refresh this note." if decision.blocked
+                    else "Re-run any checks that failed waiting for design approval.")
+        info.append(f"Head `{item['head']['sha'][:12]}`. {guidance}")
     info.append(f"[Design guide](https://github.com/{api.repo}/blob/main/{gate.GUIDE}) · "
                 "Reviewers can request changes with `/design hold` or redirect with `/design mod`.")
     body = "\n\n".join(info + [gate.MARK])

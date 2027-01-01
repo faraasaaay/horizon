@@ -46,6 +46,39 @@ MARK = "<!-- horizon-design -->"
 ACTIONS_ID = 41898282
 GUIDE = "docs/design/mod-first.md"
 
+# Only the policy on the base branch defines these one-time moves. Retire each row
+# once shipped. A request to bundle another provider needs its own proposal.
+EXTRACTION_DESIGN = 32584
+OFFICIAL = "crates/horizon-official/src/lib.rs"
+
+
+@dataclass(frozen=True)
+class Extraction:
+    source: str
+    moved: tuple[str, ...]
+    adapters: tuple[str, ...]
+
+
+# Paths relative to crates/horizon-. The old declarations must leave the named
+# implementation and appear in production code in the new mod.
+EXTRACTIONS = {
+    "reconnect": Extraction("client/src/reconnect.rs", ("struct Tracker", "const DELAYS"), (
+        "client-lib/Cargo.toml", "client/src/build_mismatch.rs", "client/src/last_server.rs",
+        "client/src/game/interface/extras/reconnect.rs", "client-render/src/extras.rs",
+        "client-ui/src/options_ui/tests/interaction.rs", "hooks/src/lib.rs", "hooks/src/disconnect.rs")),
+    "fullbright": Extraction("client/src/game/interface/player_hooks.rs", ('"key.fullbright"',), (
+        "client/Cargo.toml", "client-ui/Cargo.toml", "client-ui/src/graphics_ui.rs",
+        "client-ui/src/graphics_ui/items.rs", "client-ui/src/graphics_ui/screen_tests.rs",
+        "client/src/game/interface/fullbright_key_tests.rs", "client/src/game/interface/options.rs",
+        "hooks/src/actions.rs")),
+    "dynamic-lights": Extraction("client/src/game/interface/dynamic_lights.rs", ("fn brighter",), (
+        "client/Cargo.toml", "client-render/src/dynamic_light.rs", "hooks/src/lib.rs",
+        "hooks/src/dynamic_lights.rs", "client/src/game/native_hooks/shared/particle_count_tests.rs")),
+    "pvp-hud": Extraction("pvp-hud/src/pvp_hud.rs", ("struct Combo", "struct Clicks", "struct Speed", "struct Reach"), (
+        "client/src/game/entities/pvp.rs", "client/src/game/modding/mods/mod.rs",
+        "hooks/src/hud.rs", "hooks/src/hud/tracker.rs")),
+}
+
 
 def visible(body):
     return re.sub(r"<!--.*?(?:-->|\Z)", "", (body or "").replace("\r", ""), flags=re.S)
@@ -231,6 +264,110 @@ def reasons(pr, files, growth=False, read_blob=None):
     return sorted(found)
 
 
+def patch_text(f, side):
+    return "\n".join(line[1:] for line in f["patch"].splitlines() if line.startswith(side))
+
+
+def one_registration(f, crate):
+    """Compare like the normal gate, including registrations of existing packages."""
+    lines = f["patch"].splitlines()
+    before = Counter(registrations(lines, "-"))
+    after = Counter(registrations(lines, "+"))
+    # The first move can fold the inline inventory registration into a table.
+    inline = "horizon_game::register_builtin_mod(BuiltinMod{"
+    if before[inline] and not after[inline]:
+        before[inline] -= 1
+        before.update(["BuiltinMod{", "horizon_game::register_builtin_mod(builtin);"])
+    before.update(["BuiltinMod{", f"built:{crate}::BUILT,", f"manifest_toml:{crate}::MANIFEST_TOML,"])
+    # Reconnect installs the compatibility adapter in its entry closure.
+    if crate != "horizon_reconnect" or "horizon_reconnect::entry()" not in patch_text(f, "+"):
+        before.update([f"entry:{crate}::entry,"])
+    return after == before
+
+
+def extraction_scope(pr, signals, files, name):
+    """Return a reason to require a separate proposal, or None for a covered move.
+
+    Check structure, not semantics. Compatibility, the player's defaults and the
+    size of private adapters still need evidence and ordinary technical review.
+    """
+    kinds = set(pr_labels.ticked(pr.get("body"))) | labels(pr)
+    if (pr["base"]["ref"] != "main" or "feature" in kinds or pr_labels.titled(pr.get("title"))[0] == "feature"
+            or "new bundled provider" not in signals
+            or set(signals) - {"new bundled provider", "new game feature"}):
+        return "Only existing client extras without new design requirements are covered."
+    by_path = {f["filename"]: f for f in files}
+    if len(by_path) != len(files):
+        return "The changed file list is ambiguous."
+    scope = EXTRACTIONS[name]
+    root = f"extras/mods/{name}/"
+    source = "crates/horizon-" + scope.source
+    allowed = {"Cargo.lock", "Cargo.toml", "tools/layers.json", "docs/extras.md", "docs/layers.md",
+               OFFICIAL, "crates/horizon-official/Cargo.toml", "crates/horizon-platform/src/lib.rs", source}
+    allowed.update("crates/horizon-" + path for path in scope.adapters)
+    for path, f in by_path.items():
+        if path.startswith(root):
+            relative = path[len(root):]
+            if f["status"] != "added" or not re.fullmatch(r"(?:Cargo\.toml|horizon-mod\.toml|src/[\w/]+\.rs)", relative):
+                return "Expected a new mod package with only its manifests and Rust sources."
+        elif path not in allowed or f["status"] not in ("modified", "added"):
+            return "The diff goes beyond the files covered for this extra."
+        lines = (f.get("patch") or "").splitlines()
+        if (not lines or sum(line.startswith("+") for line in lines) != f.get("additions")
+                or sum(line.startswith("-") for line in lines) != f.get("deletions")):
+            return "The extraction requires complete file patches."
+        if path.endswith(".rs") and re.search(r"#\[\s*(?:\w+::)*(?:host_call|replaceable|wire|hook)\b",
+                                              patch_text(f, "+")):
+            return "A new extension point needs its own design."
+        if path == "crates/horizon-client-render/src/extras.rs" and re.search(
+                r"^\s*pub\s+\w+\s*:", patch_text(f, "+"), re.M):
+            return "Keep existing settings and defaults."
+        if path in ("crates/horizon-hooks/src/lib.rs", "crates/horizon-platform/src/lib.rs") and re.search(
+                r"\b(?:fn|struct|trait|enum|impl|static|const)\s+\w+", patch_text(f, "+")):
+            return "Only re-export an internal adapter through the existing platform."
+
+    if not {source, OFFICIAL, root + "src/lib.rs", root + "Cargo.toml", "tools/layers.json"} <= by_path.keys():
+        return "Expected the old implementation, a new mod and its official client registration."
+    mod_id = "horizon_" + name.replace("-", "_")
+    crate = mod_id + ("_mod" if name == "pvp-hud" else "")
+    package = crate.replace("_", "-")
+    try:
+        manifest = tomllib.loads(patch_text(by_path[root + "horizon-mod.toml"], "+"))
+        cargo = tomllib.loads(patch_text(by_path[root + "Cargo.toml"], "+"))
+    except (ValueError, RecursionError):
+        return "Could not read the new mod manifests."
+    if (set(manifest) - {"id", "name", "version", "description", "authors", "api", "side", "builtin",
+                         "default_enabled", "capabilities"}
+            or manifest.get("id") != mod_id or manifest.get("builtin") is not True
+            or manifest.get("side") != "client" or manifest.get("default_enabled") is not True
+            or manifest.get("capabilities") != ["registries"] or not isinstance(cargo.get("package"), dict)
+            or cargo["package"].get("name") != package):
+        return "The package identity, side, default availability or capabilities differ from the approved move."
+    layers = by_path["tools/layers.json"]
+    if layers["deletions"] or patch_text(layers, "+").strip() != f'"{package}": "horizon",':
+        return "Only the new Horizon crate belongs in the layer map."
+
+    def production(f, side):
+        code = INLINE_TESTS.sub("", patch_text(f, side))
+        return "\n".join(line.partition("//")[0] for line in code.splitlines())
+
+    old = by_path[source]
+    new = "\n".join(production(f, "+") for path, f in by_path.items()
+                    if path.startswith(root + "src/") and not TEST_FILE.search(path))
+    removed, added = production(old, "-"), production(old, "+")
+    for marker in scope.moved:
+        prefix = "" if marker.startswith('"') else r"^[ \t]*(?:pub(?:\(\w+\))? )?"
+        pattern = re.compile(prefix + re.escape(marker) + r"(?!\w)", re.M)
+        if not pattern.search(removed) or pattern.search(added) or not pattern.search(new):
+            return "The existing implementation must move from the client into the matching mod."
+    if not any((TEST_FILE.search(path) or "#[test]" in patch_text(f, "+")) and "assert" in patch_text(f, "+")
+               for path, f in by_path.items() if path.endswith(".rs")):
+        return "Include tests for the existing behavior and disabling the mod."
+    if not one_registration(by_path[OFFICIAL], crate):
+        return "Expected just the matching official client registration."
+    return None
+
+
 @dataclass(frozen=True)
 class Decision:
     label: str = ""
@@ -246,16 +383,22 @@ def revision(*parts):
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-def latest(comments, reviewers, excluded):
+def latest(comments, reviewers, excluded, *, council_approval=False):
     """Only original, single-line human commands count. Edited decisions cannot grant approval."""
     for c in reversed(comments):
         user = c.get("user") or {}
-        if user.get("type") != "User" or user.get("id") not in reviewers or user["id"] in excluded:
+        if user.get("type") != "User" or user.get("id") not in reviewers:
+            continue
+        if user["id"] in excluded and not council_approval:
             continue
         if m := COMMAND.fullmatch((c.get("body") or "").strip()):
             # An edited decision can't grant approval or revive a prior one.
             if not c.get("created_at") or c["created_at"] != c.get("updated_at"):
                 return "hold"
+            # A standing hold applies even to a later PR by the reviewer who placed it.
+            if council_approval and m[1].startswith("approve ") and (
+                    user["id"] in excluded or not ns.on_council(user["id"])):
+                continue
             return m[1]
     return ""
 
@@ -273,16 +416,20 @@ def issue_decision(issue, comments, reviewers, exclude=None):
     if "pull_request" in issue or issue.get("state") != "open":
         return Decision("needs-design", "Link an open design issue in this repository.")
     author = issue["user"]["id"]
-    command = latest(comments, reviewers, {author, exclude})
+    standing = issue["number"] == EXTRACTION_DESIGN
+    command = latest(comments, reviewers, {author, exclude}, council_approval=standing)
     if command == "mod":
         return decide(command, "")
     if unanswered := missing(issue.get("body")):
         return Decision("needs-design", "Answer these design questions in the issue — " + ", ".join(unanswered) + ".")
     token = revision("issue", issue["number"], author, issue["title"], issue["body"])
+    if standing and command != f"approve {token}":
+        return Decision("needs-design", "An independent council member can record the standing decision "
+                        f"with `/design approve {token}`.", token)
     return decide(command, token)
 
 
-def pull_decision(pr, signals, comments, reviewers, issue_lookup):
+def pull_decision(pr, signals, comments, reviewers, issue_lookup, files=()):
     author = pr["user"]["id"]
     command = latest(comments, reviewers, {author})
     links = LINK.findall(visible(pr.get("body")))
@@ -294,10 +441,28 @@ def pull_decision(pr, signals, comments, reviewers, issue_lookup):
         return Decision("needs-design", "Add one line `Design: #123` linking the approved proposal.")
     n = int(links[0])
     issue, discussion = issue_lookup(n)
+    if issue["number"] != n:
+        return Decision("needs-design", "Link the current design issue in this repository.")
     design = issue_decision(issue, discussion, reviewers, author)
     if design.blocked:
         return Decision(design.label, f"Resolve the design on #{n} first. "
                         "Its approval must be independent of the PR author.")
+    if n == EXTRACTION_DESIGN:
+        names = [name for name in EXTRACTIONS
+                 if any(f["filename"] == f"extras/mods/{name}/horizon-mod.toml" for f in files)]
+        if len(names) != 1:
+            return Decision("needs-design", "Move one listed client extra or link a separate design.")
+        name = names[0]
+        if why := extraction_scope(pr, signals, files, name):
+            return Decision("needs-design", f"{why} Narrow the change or link a separate design.")
+        # Lifting a hold restores coverage for this move only. Re-evaluate the diff on every push.
+        token = revision("extraction", pr["number"], author, name, n, design.token)
+        if command and command != f"approve {token}":
+            return Decision("needs-design", f"An independent reviewer can restore standing coverage for "
+                            f"`{name}` and later qualifying pushes here with `/design approve {token}`.", token)
+        return Decision("design-approved", f"Covered by the standing design #{n} for `{name}`. "
+                        "Check existing settings, compatibility and disabling the mod in code review. "
+                        "No separate PR design command is needed.", token)
     # A different proposal, a different PR or any push requires a new scope check.
     token = revision("pr", pr["number"], author, pr["head"]["sha"], n, design.token)
     return decide(command, token)
@@ -345,7 +510,7 @@ class Github:
             decision = Decision("needs-design", "GitHub returned an incomplete file list. Split the PR before design review.")
         else:
             signals = reasons(pr, files, growth, self.read_blob)
-            decision = pull_decision(pr, signals, comments, self.reviewers, self.issue)
+            decision = pull_decision(pr, signals, comments, self.reviewers, self.issue, files)
         fresh = self.get(f"pulls/{n}")
         if (fresh["head"]["sha"] != head or fresh["title"] != pr["title"]
                 or fresh.get("body") != pr.get("body") or fresh["base"]["ref"] != pr["base"]["ref"]):
@@ -361,6 +526,8 @@ class Github:
 
 
 def claim_refusal(repo, issue, claimant):
+    if issue["number"] == EXTRACTION_DESIGN:
+        return "Keep the standing proposal open. Claim a separate issue for the individual move."
     api = Github(repo)
     comments = api.comments(issue["number"])
     if not proposal(issue) and not latest(comments, api.reviewers, {issue["user"]["id"]}):
