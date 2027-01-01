@@ -270,9 +270,45 @@ fn a_line_said_in_a_region_stays_there_and_is_kept_for_the_others() {
     assert_eq!(other.guests[0].chat_index, 1);
     drop(other_out);
 
-    // The region shares the server's word list for text_allowed queries.
+    // A region shares the host's legacy guard for text_allowed queries.
+    struct Words;
+    impl horizon_server_files::chat_guard::ChatGuard for Words {
+        fn matches(&self, text: &str) -> bool {
+            text.contains("badword")
+        }
+        fn muted(&self, _: u128, _: i64) -> Option<&horizon_server_files::chat_guard::Mute> {
+            None
+        }
+        fn mutes(&self, _: i64) -> Vec<&horizon_server_files::chat_guard::Mute> {
+            Vec::new()
+        }
+        fn mute(&mut self, _: u128, _: &str, _: Option<i64>, _: &str, _: Option<String>) {}
+        fn strike(
+            &mut self,
+            _: u128,
+            _: &str,
+            _: i64,
+        ) -> (u32, horizon_server_files::chat_guard::Action) {
+            (1, horizon_server_files::chat_guard::Action::Refused)
+        }
+        fn unmute(&mut self, _: &str) -> Option<String> {
+            None
+        }
+        fn log(
+            &mut self,
+            _: i64,
+            _: &str,
+            _: u128,
+            _: horizon_server_files::chat_guard::Place,
+            _: u32,
+            _: horizon_server_files::chat_guard::Action,
+            _: &str,
+        ) -> Result<(), String> {
+            Ok(())
+        }
+    }
     let (mut hub, _out) = hub_with_a_guest();
-    hub.chat_filter = Some(std::sync::Arc::new(|text| text.contains("badword")));
+    hub.set_chat_filter(Some(Box::new(Words)));
     assert!(hub.region_handles(&say("hello")));
     assert!(hub.region_handles(&say("a badword here")));
     let mut region = hub.region_shell();
@@ -282,6 +318,15 @@ fn a_line_said_in_a_region_stays_there_and_is_kept_for_the_others() {
         hub.chat_filter.as_ref().unwrap()
     ));
     assert!(region.chat_filter_matches("a badword here"));
+
+    // The dedicated matcher can replace the old guard, including on an existing region.
+    hub.set_word_list(Some(std::sync::Arc::new(|text| text.contains("otherword"))));
+    region.copy_region_settings(&hub);
+    assert!(!region.chat_filter_matches("a badword here"));
+    assert!(region.chat_filter_matches("otherword"));
+    hub.set_chat_filter(None);
+    region.copy_region_settings(&hub);
+    assert!(!region.chat_filter_matches("otherword"));
 
     // A command is the player's region's too: the server's hub holds it for the region.
     let (mut hub, _out) = hub_with_a_guest();

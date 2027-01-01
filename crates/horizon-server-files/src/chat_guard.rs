@@ -146,7 +146,7 @@ pub fn load_words(text: &str, dir: &Path) -> Loaded<WordList> {
     }
 }
 
-pub fn word_list(guard: Box<dyn ChatGuard>) -> WordList {
+fn word_list(guard: Box<dyn ChatGuard>) -> WordList {
     std::sync::Arc::new(move |text| guard.matches(text))
 }
 
