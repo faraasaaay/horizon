@@ -288,18 +288,53 @@ class StandingExtractions(unittest.TestCase):
     def test_inventory_can_move_into_a_table_alongside_the_reconnect_adapter(self):
         registration = self.registration.replace(
             "+        entry: horizon_reconnect::entry,",
-            "+        entry: || {\n+            horizon_reconnect::entry()\n+        },")
+            "+        entry: || {\n"
+            "+            if let Err(e) = hooks::disconnect::register(&horizon_reconnect::HOOKS) {\n"
+            '+                log::warn!("Reconnect failed: {e}");\n'
+            "+            }\n+            horizon_reconnect::entry()\n+        },")
         patch = ("-    horizon_game::register_builtin_mod(horizon_game::BuiltinMod {\n"
                  "+    horizon_game::BuiltinMod {\n"
                  "         built: horizon_inventory::BUILT,\n"
                  "         manifest_toml: horizon_inventory::MANIFEST_TOML,\n"
                  "         entry: horizon_inventory::entry,\n"
                  "-    });\n+    },\n" + registration + "\n"
-                 "+    for builtin in CLIENT_MODS {\n+        horizon_game::register_builtin_mod(builtin);\n+    }")
+                 "+    for builtin in CLIENT_MODS {\n+        horizon_game::register_builtin_mod(builtin);\n+    }\n"
+                 "+#[cfg(test)]\n+mod tests {\n+    use super::*;\n+    fn check() { assert!(enabled()); }\n+}")
         self.changes[self.official] = (patch, "modified")
         self.assertFalse(self.evaluate().blocked)
         self.changes[self.official] = (patch + "\n+    hooks::register(&other::HOOKS);", "modified")
         self.assertTrue(self.evaluate().blocked)
+
+    def test_extra_registration_through_an_alias_needs_its_own_design(self):
+        for alias in ("+use horizon_platform::hooks::register as register_extra;",
+                      "+use horizon_platform::hooks::{self, register as register_extra};",
+                      " use horizon_platform::hooks::register as register_extra;"):
+            patch = (alias + "\n" + self.registration + "\n pub fn register() {\n"
+                     "+    let _ = register_extra(&ADDITIONAL);\n }")
+            with self.subTest(alias=alias):
+                self.changes[self.official] = (patch, "modified")
+                self.assertEqual(self.evaluate().label, "needs-design")
+
+    def test_only_production_declarations_can_prove_a_move(self):
+        lib = self.root + "src/lib.rs"
+        for source in [
+            self.moved.replace("+pub ", "+#[cfg(test)]\n+pub "),
+            "+#[cfg(\n+    test\n+)]\n+#[derive(Default)]\n" + self.moved,
+            "+#![cfg(test)]\n" + self.moved,
+            "+#[test]\n+fn example() {\n" + self.moved.replace("+", "+    ") + "\n+}",
+        ]:
+            with self.subTest(source=source):
+                self.changes[lib] = (source + "\n" + self.tests, "added")
+                self.assertEqual(self.evaluate().label, "needs-design")
+
+    def test_a_separate_module_must_ship_in_the_mod(self):
+        self.changes[self.root + "src/tracker.rs"] = (self.moved, "added")
+        for declaration, expected in [("+mod tracker;", "design-approved"),
+                                      ("+#[cfg(test)]\n+mod tracker;", "needs-design"),
+                                      ("+// No tracker module", "needs-design")]:
+            with self.subTest(declaration=declaration):
+                self.changes[self.root + "src/lib.rs"] = (declaration + "\n" + self.tests, "added")
+                self.assertEqual(self.evaluate().label, expected)
 
     def test_link_does_not_authorize_unrelated_changes_or_extra_contracts(self):
         self.assertTrue(self.evaluate(growth=True).blocked)

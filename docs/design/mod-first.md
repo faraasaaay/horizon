@@ -84,8 +84,13 @@ both authors. An edit to the proposal requires a fresh decision.
    needs no additional PR design command. Normal technical review, proof, CI and code owners still apply.
 
 The gate checks a fixed set of paths on the base branch, moved declarations, test changes, package
-identity, client registration and other design signals. Reviewers still need to verify behavior and
-the size of the adapter. Use `/design hold` on one PR to stop it or on #32584 to suspend all moves.
+identity, client registration and other design signals. Keep moved code in the mod's crate root or a
+direct module, before any conditional items or standalone tests. Put tests in a `#[cfg(test)]` module.
+Keep official client edits to the registration and its approved adapter. New production imports or
+other calls need separate review.
+
+Reviewers still need to verify behavior and the size of the adapter.
+Use `/design hold` on one PR to stop it or on #32584 to suspend all moves.
 After a PR hold, the bot gives an independent reviewer a command to restore coverage for that move
 and later qualifying pushes on that PR. A redirect with `/design mod` still takes precedence.
 

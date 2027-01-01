@@ -14,6 +14,7 @@ import sys
 import tomllib
 from collections import Counter
 from dataclasses import dataclass
+from itertools import groupby
 from pathlib import Path
 
 if __package__:
@@ -268,8 +269,50 @@ def patch_text(f, side):
     return "\n".join(line[1:] for line in f["patch"].splitlines() if line.startswith(side))
 
 
+def production(f, side):
+    # Only skip test modules contained entirely in one run of changed lines.
+    code = []
+    for changed, block in groupby(f["patch"].splitlines(), key=lambda line: line.startswith(side)):
+        if changed:
+            source = "\n".join(line[1:].partition("//")[0] for line in block)
+            code.append(INLINE_TESTS.sub("", source))
+    return "\n".join(code)
+
+
+def mod_source(by_path, root):
+    """Only count unconditional declarations in the crate root and its direct modules."""
+    def unconditional(path):
+        if path not in by_path or TEST_FILE.search(path):
+            return ""
+        # The new files are complete. Stop at an item whose build or source we
+        # cannot establish, including standalone tests and conditional modules.
+        return re.split(r"#\s*!?\s*\[\s*(?:cfg|cfg_attr|test|path)\b|/\*",
+                        production(by_path[path], "+"), maxsplit=1)[0]
+
+    lib = unconditional(root + "src/lib.rs")
+    modules = set(re.findall(r"^(?:pub(?:\(\w+\))? )?mod (\w+);", lib, re.M))
+    return "\n".join([lib] + [unconditional(root + "src/" + name + suffix)
+                              for name in modules for suffix in (".rs", "/mod.rs")])
+
+
 def one_registration(f, crate):
     """Compare like the normal gate, including registrations of existing packages."""
+    # The normal detector recognizes known names. For the standing exception,
+    # also reject new imports and calls through aliases (including existing ones).
+    added = production(f, "+")
+    if re.search(r"\b(?:use|as)\b", added):
+        return False
+    calls = Counter(line for line in map(str.strip, added.splitlines())
+                    if "(" in line and not re.fullmatch(r'log::warn!\("[^"]*"\);', line))
+    allowed = {"horizon_game::register_builtin_mod(builtin);"}
+    if crate == "horizon_reconnect":
+        allowed.update({"if let Err(e) = hooks::disconnect::register(&horizon_reconnect::HOOKS) {",
+                        "horizon_reconnect::entry()"})
+    elif crate == "horizon_fullbright":
+        allowed.add("if let Err(e) = horizon_fullbright::register_mapping() {")
+    if calls - Counter(allowed):
+        return False
+
     lines = f["patch"].splitlines()
     before = Counter(registrations(lines, "-"))
     after = Counter(registrations(lines, "+"))
@@ -280,7 +323,7 @@ def one_registration(f, crate):
         before.update(["BuiltinMod{", "horizon_game::register_builtin_mod(builtin);"])
     before.update(["BuiltinMod{", f"built:{crate}::BUILT,", f"manifest_toml:{crate}::MANIFEST_TOML,"])
     # Reconnect installs the compatibility adapter in its entry closure.
-    if crate != "horizon_reconnect" or "horizon_reconnect::entry()" not in patch_text(f, "+"):
+    if "horizon_reconnect::entry()" not in calls:
         before.update([f"entry:{crate}::entry,"])
     return after == before
 
@@ -347,13 +390,8 @@ def extraction_scope(pr, signals, files, name):
     if layers["deletions"] or patch_text(layers, "+").strip() != f'"{package}": "horizon",':
         return "Only the new Horizon crate belongs in the layer map."
 
-    def production(f, side):
-        code = INLINE_TESTS.sub("", patch_text(f, side))
-        return "\n".join(line.partition("//")[0] for line in code.splitlines())
-
     old = by_path[source]
-    new = "\n".join(production(f, "+") for path, f in by_path.items()
-                    if path.startswith(root + "src/") and not TEST_FILE.search(path))
+    new = mod_source(by_path, root)
     removed, added = production(old, "-"), production(old, "+")
     for marker in scope.moved:
         prefix = "" if marker.startswith('"') else r"^[ \t]*(?:pub(?:\(\w+\))? )?"
