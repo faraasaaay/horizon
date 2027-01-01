@@ -23,7 +23,7 @@ use winreg::RegKey;
 pub const APP_NAME: &str = "Horizon Atlas Launcher";
 const BINARY: &str = "horizon-launcher.exe";
 const PUBLISHER: &str = "Horizon Atlas";
-const ABOUT_URL: &str = "https://github.com/nezbut/horizon-atlas";
+const ABOUT_URL: &str = "https://github.com/faraasaaay/horizon";
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\HorizonAtlas";
 const OWN_KEY: &str = r"Software\Horizon\Atlas";
 const ASIDE_PREFIX: &str = "horizon-launcher-uninstall-";

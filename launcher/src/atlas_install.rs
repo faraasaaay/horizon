@@ -14,7 +14,7 @@ const OLD_ENTRY: &str = "horizon-launcher.desktop";
 /// What only an Atlas executable holds: the repository it updates from, built into every Atlas since
 /// 0.1.0 (`backend::LAUNCHER_REPO` before 0.4.0, `atlas_release_source`'s addresses since). A literal,
 /// so a renamed repository still finds the old ones.
-const MARKER: &[u8] = b"nezbut/horizon-atlas";
+const MARKER: &[u8] = b"faraasaaay/horizon";
 
 /// The official launcher's install folder on Windows, which Atlas 0.1.x installed into too.
 pub const OLD_FOLDER: &str = "Horizon Launcher";
@@ -83,7 +83,7 @@ pub fn dismiss_move_dialog(atlas_dir: &Path) -> std::io::Result<()> {
 
 /// The page with the newest release and its installer.
 pub fn releases_page() -> String {
-    "https://github.com/nezbut/horizon-atlas/releases/latest".to_owned()
+    "https://github.com/faraasaaay/horizon/releases/latest".to_owned()
 }
 
 /// Linux: removes `applications/horizon-launcher.desktop` under `data` when the program it starts is
@@ -219,7 +219,7 @@ mod tests {
         // The folder picked is the one used, also over an earlier Atlas.
         let empty = folder("games", None);
         assert_eq!(install_folder(&empty, OWN), empty);
-        let atlas = folder("atlas", Some(b"MZ nezbut/horizon-atlas"));
+        let atlas = folder("atlas", Some(b"MZ faraasaaay/horizon"));
         assert_eq!(install_folder(&atlas, OWN), atlas);
         // The official launcher's, by its name or by its launcher.
         let named = folder("horizon launcher", None);
@@ -282,9 +282,9 @@ mod tests {
 
     #[test]
     fn the_marker_is_found_only_in_atlas() {
-        let atlas = b"\x7fELF...https://github.com/nezbut/horizon-atlas/releases\0...";
+        let atlas = b"\x7fELF...https://github.com/faraasaaay/horizon/releases\0...";
         assert!(has_atlas_marker(atlas));
-        assert!(has_atlas_marker(b"nezbut/horizon-atlas"));
+        assert!(has_atlas_marker(b"faraasaaay/horizon"));
         // The official launcher's own repository and near misses are not Atlas.
         assert!(!has_atlas_marker(
             b"MZ...https://github.com/horizon-rust/horizon/releases\0horizon-launcher"
@@ -331,7 +331,7 @@ mod tests {
         assert!(!is_old_atlas(&old));
         fs::write(
             &exe,
-            b"MZ\x90\0atlas https://github.com/nezbut/horizon-atlas\0",
+            b"MZ\x90\0atlas https://github.com/faraasaaay/horizon\0",
         )
         .unwrap();
         assert!(is_old_atlas(&old));

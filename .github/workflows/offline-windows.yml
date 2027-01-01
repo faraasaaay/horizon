@@ -1,0 +1,91 @@
+name: offline-windows
+# Builds the Horizon launcher for Windows x64 from this fork with offline play enabled
+# (patches: choose-jar, own-releases, branding, own-keys, offline, no-sign-in, own-install).
+# Produces:
+#   horizon-launcher-windows-x64.zip  (launcher + its self-update payload name)
+#   horizon-launcher-setup.exe        (the same binary: run it to open the per-user installer)
+# No signing key is needed: artifacts are uploaded unsigned. A dry run publishes nothing.
+#
+# Run by hand: Actions -> offline-windows -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and upload artifacts only (no release)'
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/offline-windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HORIZON_TELEMETRY_URL: "off"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+      HORIZON_LAUNCHER_NO_SELF_UPDATE: '1'
+    defaults:
+      run:
+        working-directory: launcher
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: launcher
+          shared-key: offline-windows-x64
+
+      - name: Build the launcher
+        run: cargo build --release --locked
+
+      - name: Smoke test (headless CLI)
+        env:
+          HORIZON_LAUNCHER_HOME: ${{ runner.temp }}/horizon-launcher-smoke
+          HORIZON_HOME: ${{ runner.temp }}/horizon-launcher-smoke/game
+          HORIZON_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export HORIZON_LAUNCHER_HOME="${HORIZON_LAUNCHER_HOME//\\//}"
+          export HORIZON_HOME="${HORIZON_HOME//\\//}"
+          rm -rf "$HORIZON_LAUNCHER_HOME"
+          launcher="$PWD/target/release/horizon-launcher.exe"
+          "$launcher" --version
+          "$launcher" versions || echo "::warning::versions check skipped (rate limit or network)"
+          rm -rf "$HORIZON_LAUNCHER_HOME"
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp target/release/horizon-launcher.exe out/horizon-launcher.exe
+          cp target/release/horizon-launcher.exe out/horizon-launcher-setup.exe
+          (cd out && 7z a ../horizon-launcher-windows-x64.zip horizon-launcher.exe > /dev/null)
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: horizon-launcher-windows-x64
+          path: |
+            horizon-launcher-windows-x64.zip
+            launcher/out/horizon-launcher-setup.exe
+          if-no-files-found: error
+          retention-days: 14
