@@ -118,11 +118,14 @@ impl<W: Work> Shared<W> {
             counts: Arc::default(),
         }
     }
-    /// Whether the CPU must do a job of column `x` `z` too, and its result be used. One column of every
-    /// 16x16 square always is, as proven shaders can still meet something new; and once a result was wrong, all
-    /// that are still to be used.
+    /// Whether the CPU must do a job of column `x` `z` too, and its result be used. A few always are, as
+    /// proven shaders can still meet something new; and once a result was wrong, all that are still to be used.
     fn compares(&self, x: i32, z: i32) -> bool {
-        is_sampled(x, z) || self.comparing.load(Relaxed) || self.counts.wrong.load(Relaxed) > 0
+        let sampled = match self.proof.get() {
+            Some(proof) => proof.samples(x, z),
+            None => is_sampled(x, z),
+        };
+        sampled || self.comparing.load(Relaxed) || self.counts.wrong.load(Relaxed) > 0
     }
     fn compared(&self, wrong: Option<String>) {
         match wrong {
@@ -331,6 +334,9 @@ impl<W: Work> Shared<W> {
             kit.prove();
             self.comparing.store(compare, Relaxed);
         }
+        if kit.proven() {
+            kit.proof().made(self.counts.made.load(Relaxed));
+        }
         Ok(())
     }
     /// The next batch, once no one writes to it any more; None when the level closes or a result was wrong.
@@ -499,6 +505,30 @@ mod tests {
             proof.prove();
             assert!(reopen().start().is_err());
         }
+    }
+
+    #[test]
+    fn a_trusted_program_is_checked_less_often_and_stays_so() {
+        let folder = tempfile::tempdir().unwrap();
+        let open = || horizon_gpu_compute::ProgramProof::new(folder.path(), 1, 2);
+        let checked = |proof: &horizon_gpu_compute::ProgramProof| {
+            let chunks = (-64..64).flat_map(|x| (-64..64).map(move |z| (x, z)));
+            chunks.filter(|&(x, z)| proof.samples(x, z)).count()
+        };
+        let proof = open();
+        assert!(!proof.start().unwrap());
+        proof.prove();
+        proof.made(9_999);
+        assert_eq!(checked(&proof), 64, "one of every 16x16 chunks");
+        let other_kit = proof.clone();
+        proof.made(10_000);
+        assert_eq!(checked(&other_kit), 4, "one of every 64x64 chunks");
+        other_kit.prove();
+        let later = open();
+        assert!(later.start().unwrap());
+        assert_eq!(checked(&later), 4);
+        later.refuse();
+        assert!(open().start().is_err());
     }
 
     /// The results of a proven program that workers already have are not used either once one was wrong.

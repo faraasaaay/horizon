@@ -10,7 +10,7 @@ mod world;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender};
 use horizon_core::position::ChunkPos;
-use horizon_gpu_compute::{Frame, Gpu, Kit, Step, is_sampled, sampled_of};
+use horizon_gpu_compute::{Frame, Gpu, Kit, Step, sampled_of};
 use horizon_world::{
     registry::BlockStateId,
     worldgen::generator::{
@@ -515,10 +515,12 @@ impl GpuTerrain {
         if self.shared.state() == State::Broken {
             return None;
         }
-        // A chunk of every tile and of every square always is, as a proven shader can still meet something new.
-        let compared = is_sampled(pos.x, pos.z)
-            || index == sampled_of(job.corner.x, job.corner.z, job.chunks())
-            || self.shared.comparing.load(Relaxed);
+        // A few always are, as a proven shader can still meet something new: at first also one of every tile.
+        let compared = self.shared.comparing.load(Relaxed)
+            || self.shared.proof.get().is_none_or(|proof| {
+                let of_tile = || sampled_of(job.corner.x, job.corner.z, job.chunks());
+                proof.samples(pos.x, pos.z) || !proof.trusted() && index == of_tile()
+            });
         let cpu = compared.then(|| worker.generate_proto(pos));
         let made = match worker.gpu_proto(tile, pos, prepared) {
             Ok(made) => made,
@@ -691,6 +693,9 @@ fn make_tiles(
         if !kit.proven() && counts.compared_chunks.load(Relaxed) >= PROOF {
             kit.prove();
             shared.comparing.store(compare, Relaxed);
+        }
+        if kit.proven() {
+            kit.proof().made(counts.gpu_chunks.load(Relaxed));
         }
         true
     };

@@ -60,6 +60,8 @@ The deflater takes about 140 MB of video memory and the second terrain tile 140 
   them. A data pack that changes a single number of the terrain starts a proof of its own.
 - **Proven programs are still sampled.** One chunk of every 16x16 square is compared for terrain and light, at
   another place in each square, and one more in every terrain tile. The place depends only on the chunk's position.
+  Once a program has made 10,000 chunks in one session without a mismatch, that drops to one chunk of every
+  64x64, and stays so until the shaders or driver change.
 - **A mismatch disables the program.** Even a comparison that finishes after a world closes records a separate
   `.refused` file for that program and driver. Another worker finishing its checks cannot clear it. Three starts
   that ended in a crash also disable the program until the shaders or driver change.
