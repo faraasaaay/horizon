@@ -130,12 +130,8 @@ impl Provider for AutoReconnect {
     }
     /// The `autoReconnect` setting of the player whose turn it is.
     fn set_enabled(&self, on: bool) {
-        self.with(|s| {
-            if s.enabled && !on {
-                s.tracker.reset();
-            }
-            s.enabled = on;
-        });
+        // A player can switch it back on without reconnecting. Check the setting at disconnect.
+        self.with(|s| s.enabled = on);
     }
 }
 
@@ -178,6 +174,24 @@ impl Hooks for AutoReconnect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn turning_reconnect_back_on_during_play_keeps_the_current_server() {
+        mod_api::testing::with_mods(vec![entry()].into(), || {
+            let hooks = AutoReconnect {
+                seats: Mutex::new(Vec::new()),
+            };
+            hooks.set_enabled(true);
+            hooks.connecting(&Server::new("example.org", "Player", false));
+            hooks.joined();
+            hooks.set_enabled(false);
+            hooks.set_enabled(true);
+
+            let lost = Ended::new("Timed out", Some("disconnect.timeout"), false);
+            let retry = hooks.ended(&lost).expect("retry the current connection");
+            assert_eq!(retry.address, "example.org");
+        });
+    }
 
     #[test]
     fn disabled_mod_never_plans_a_retry_even_with_the_saved_setting_on() {
