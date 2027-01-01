@@ -168,7 +168,10 @@ impl Streaming {
         } else if !self.between_ticks {
             self.scan_age = self.scan_age.saturating_add(1);
         }
-        (self.heading).update(std::time::Instant::now(), self.center, self.radius);
+        // The CPU's terrain doesn't keep up with a fast player: made further ahead, fewer chunks are finished.
+        if self.mesh || self.gpu.is_some() {
+            (self.heading).update(std::time::Instant::now(), self.center, self.radius);
+        }
         self.requeue();
         if self.remote && self.mesh {
             self.relight_arrivals(world);
@@ -911,7 +914,11 @@ impl Streaming {
         let usual = workers * MESHES_PER_WORKER;
         let held = self.meshing.len() + self.upload_backlog;
         // A frame is long enough for the workers to finish that many and wait: a fast player's view needs more.
-        let most = usual * if self.heading.fast() { 2 } else { 1 };
+        let most = if self.heading.fast() {
+            usual * 3 / 2
+        } else {
+            usual
+        };
         let mut room = most.saturating_sub(held);
         // A single worker can finish 32 cheap meshes long before the next
         // frame (#25102). When the last batch drained, allow up to a normal
