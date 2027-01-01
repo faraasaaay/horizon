@@ -5,9 +5,7 @@ pub const BUILD_MISMATCH: &str = "horizon.multiplayer.build_mismatch";
 /// Why the last connection ended, coarse enough for a mod to decide whether a
 /// reconnect is sensible. The reason text carries the detail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DisconnectKind {
-    /// The player left on purpose.
-    UserQuit,
+pub enum Cause {
     /// The server removed the player: a kick, a ban, or a whitelist refusal.
     Kicked,
     /// The server closed, is restarting, or the attempt timed out: retryable.
@@ -84,24 +82,75 @@ const RETRY_KEYS: [&str; 6] = [
 
 /// Classify a disconnect from its reason, translation key, and origin. Keys
 /// decide when known; unknown keys fall back to the message.
-pub fn classify(reason: &str, key: Option<&str>, from_server: bool) -> DisconnectKind {
+pub fn classify(reason: &str, key: Option<&str>, from_server: bool) -> Cause {
     if key.is_some_and(|k| {
         k == "disconnect.loginFailedInfo" || NEVER_KEYS.iter().any(|base| k.starts_with(base))
     }) {
-        return DisconnectKind::Kicked;
+        return Cause::Kicked;
     }
     if key.is_some_and(|k| RETRY_KEYS.iter().any(|base| k.starts_with(base))) {
-        return DisconnectKind::ServerClosed;
+        return Cause::ServerClosed;
     }
     let r = reason.to_lowercase();
     if NEVER_WORDS.iter().any(|w| r.contains(w)) {
-        return DisconnectKind::Kicked;
+        return Cause::Kicked;
     }
     if RETRY_WORDS.iter().any(|w| r.contains(w)) {
-        return DisconnectKind::ServerClosed;
+        return Cause::ServerClosed;
     }
     if !from_server {
-        return DisconnectKind::NetworkError;
+        return Cause::NetworkError;
     }
-    DisconnectKind::Other
+    Cause::Other
+}
+
+/// Internal adapter for the existing Extras setting and legacy menu mixins.
+/// The built-in provider supplies the policy. Only it receives direct calls
+/// through `horizon_client::reconnect::HOOKS`.
+pub trait Provider: crate::Hooks {
+    fn available(&self) -> bool;
+    fn set_enabled(&self, on: bool);
+}
+
+pub struct AutoReconnect(std::sync::OnceLock<Option<&'static dyn Provider>>);
+pub static LEGACY: AutoReconnect = AutoReconnect(std::sync::OnceLock::new());
+
+/// The official client supplies the provider before the first settings or connection event.
+pub fn register(provider: &'static dyn Provider) -> Result<(), crate::TooLate> {
+    LEGACY.0.set(Some(provider)).map_err(|_| crate::TooLate)
+}
+
+impl AutoReconnect {
+    fn provider(&self) -> Option<&'static dyn Provider> {
+        *self.0.get_or_init(|| None)
+    }
+    pub fn available(&self) -> bool {
+        self.provider().is_some_and(Provider::available)
+    }
+    pub fn set_enabled(&self, on: bool) {
+        if let Some(provider) = self.provider() {
+            provider.set_enabled(on);
+        }
+    }
+}
+
+impl crate::Hooks for AutoReconnect {
+    fn connecting(&self, server: &crate::Server<'_>) {
+        if let Some(provider) = self.provider() {
+            provider.connecting(server);
+        }
+    }
+    fn joined(&self) {
+        if let Some(provider) = self.provider() {
+            provider.joined();
+        }
+    }
+    fn left(&self) {
+        if let Some(provider) = self.provider() {
+            provider.left();
+        }
+    }
+    fn ended(&self, end: &crate::Ended<'_>) -> Option<crate::Reconnect> {
+        self.provider()?.ended(end)
+    }
 }

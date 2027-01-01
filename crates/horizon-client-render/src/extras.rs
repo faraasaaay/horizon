@@ -179,6 +179,8 @@ pub struct Extras {
     pub minimap_zoom: f32,
     /// Turn with the player (forward up) instead of north up.
     pub minimap_rotate: bool,
+    /// Retry lost multiplayer connections (`reconnect`).
+    pub auto_reconnect: bool,
     /// Positional sounds leave a few static sound channels free for UI sounds
     /// and others played to the listener (`sound_engine::HEARD_RESERVE`).
     pub ui_sound_reserve: bool,
@@ -281,6 +283,7 @@ impl Default for Extras {
             minimap_round: false,
             minimap_zoom: 1.0,
             minimap_rotate: false,
+            auto_reconnect: false,
             ui_sound_reserve: false,
             skip_modded_splashes_if_vanilla_modified: true,
             hide_block_particles: false,
@@ -445,6 +448,7 @@ impl Extras {
                     }
                 }
                 "minimapRotate" => e.minimap_rotate = flag(e.minimap_rotate),
+                "autoReconnect" => e.auto_reconnect = flag(e.auto_reconnect),
                 "uiSoundReserve" => e.ui_sound_reserve = flag(e.ui_sound_reserve),
                 "skipModdedSplashesIfVanillaModified" => {
                     e.skip_modded_splashes_if_vanilla_modified =
@@ -507,7 +511,7 @@ impl Extras {
     }
     pub fn serialize(&self) -> String {
         let mut text = format!(
-            "packBrowser:{}\n{}:{}\nfullbright:{}\ndynamicLights:{}\nzoom:{}\nzoomKey:{}\nzoomLevel:{}\nzoomSmooth:{}\nzoomSensitivity:{}\nlodZoomDetail:{}\nfps:{}\nfpsCorner:{}\nfpsLows:{}\nkeystrokes:{}\nkeystrokesCorner:{}\nkeystrokesCps:{}\nmovedToMods:{}\nminimap:{}\nminimapCorner:{}\nminimapSize:{}\nminimapShape:{}\nminimapZoom:{}\nminimapRotate:{}\nuiSoundReserve:{}\nskipModdedSplashesIfVanillaModified:{}\nhideBlockParticles:{}\nchatAnimation:{}\nchatIndicator:{}\n{}:{}\nagentControl:{}\nreproKeys:{}\nsplitscreen:{}\nsplitscreenTwo:{}\nsplitscreenThree:{}\nsplitscreenNames:{}\nwheelCyclesListSettings:{}\nmusicOff:{}\nmusicPage:{}\n{}:{}\nspyglassPolarLook:{}\nmacosShiftHotbarScrollFix:{}\ntitleBannerMode:{}\n",
+            "packBrowser:{}\n{}:{}\nfullbright:{}\ndynamicLights:{}\nzoom:{}\nzoomKey:{}\nzoomLevel:{}\nzoomSmooth:{}\nzoomSensitivity:{}\nlodZoomDetail:{}\nfps:{}\nfpsCorner:{}\nfpsLows:{}\nkeystrokes:{}\nkeystrokesCorner:{}\nkeystrokesCps:{}\nmovedToMods:{}\nminimap:{}\nminimapCorner:{}\nminimapSize:{}\nminimapShape:{}\nminimapZoom:{}\nminimapRotate:{}\nautoReconnect:{}\nuiSoundReserve:{}\nskipModdedSplashesIfVanillaModified:{}\nhideBlockParticles:{}\nchatAnimation:{}\nchatIndicator:{}\n{}:{}\nagentControl:{}\nreproKeys:{}\nsplitscreen:{}\nsplitscreenTwo:{}\nsplitscreenThree:{}\nsplitscreenNames:{}\nwheelCyclesListSettings:{}\nmusicOff:{}\nmusicPage:{}\n{}:{}\nspyglassPolarLook:{}\nmacosShiftHotbarScrollFix:{}\ntitleBannerMode:{}\n",
             bool_text(self.pack_browser),
             BETTER_GRASS_KEY,
             match self.better_grass {
@@ -541,6 +545,7 @@ impl Extras {
             },
             self.minimap_zoom,
             bool_text(self.minimap_rotate),
+            bool_text(self.auto_reconnect),
             bool_text(self.ui_sound_reserve),
             bool_text(self.skip_modded_splashes_if_vanilla_modified),
             bool_text(self.hide_block_particles),
@@ -764,6 +769,7 @@ pub enum Item {
     Fullbright,
     DynamicLights,
     HideBlockParticles,
+    AutoReconnect,
     UiSoundReserve,
     /// The Music... page on Music & Sounds (`Music page`).
     MusicPage,
@@ -795,7 +801,11 @@ pub fn rows() -> Vec<Result<Item, &'static str>> {
     // are on the graphics screen's Quality page (`graphics_ui::rows`), not here. The Cosmetics
     // group comes last, from the cosmetics' own section (`pages::Place::Extras`) while they are
     // offered.
-    rows_for(crate::pack_browser::available())
+    let mut rows = rows_for(crate::pack_browser::available());
+    if !horizon_hooks::disconnect::LEGACY.available() {
+        rows.retain(|row| *row != Ok(Item::AutoReconnect));
+    }
+    rows
 }
 
 /// [`rows`] parameterized by whether a pack browser provider is registered.
@@ -814,6 +824,7 @@ pub(crate) fn rows_for(pack_browser_available: bool) -> Vec<Result<Item, &'stati
         // Chunk pregeneration's row (horizon-pregen, a section).
         Err("horizon.extras.header.world"),
         Err("horizon.extras.header.multiplayer"),
+        Ok(AutoReconnect),
         Err("horizon.extras.header.sound"),
         Ok(UiSoundReserve),
         Ok(MusicPage),
@@ -836,6 +847,7 @@ impl Item {
             Item::Fullbright => "horizon.extras.fullbright",
             Item::DynamicLights => "horizon.extras.dynamic_lights",
             Item::HideBlockParticles => "horizon.extras.hide_block_particles",
+            Item::AutoReconnect => "horizon.extras.auto_reconnect",
             Item::UiSoundReserve => "horizon.extras.ui_sound_reserve",
             Item::MusicPage => "horizon.extras.music_page",
             Item::ShaderPackKey => "horizon.extras.shader_pack_key",
@@ -860,6 +872,7 @@ impl Item {
             Item::Fullbright => "horizon.extras.fullbright.tooltip",
             Item::DynamicLights => "horizon.extras.dynamic_lights.tooltip",
             Item::HideBlockParticles => "horizon.extras.hide_block_particles.tooltip",
+            Item::AutoReconnect => "horizon.extras.auto_reconnect.tooltip",
             Item::UiSoundReserve => "horizon.extras.ui_sound_reserve.tooltip",
             Item::MusicPage => "horizon.extras.music_page.tooltip",
             Item::ShaderPackKey => "horizon.extras.shader_pack_key.tooltip",
@@ -893,6 +906,7 @@ impl Item {
             Item::Fullbright => "Fullbright",
             Item::DynamicLights => "Dynamic lights",
             Item::HideBlockParticles => "Hide block-break particles",
+            Item::AutoReconnect => "Auto-reconnect",
             Item::UiSoundReserve => "Keep channels for UI sounds",
             Item::MusicPage => "Music page",
             Item::ShaderPackKey => "Shader pack key",
@@ -932,6 +946,9 @@ impl Item {
             }
             Item::HideBlockParticles => {
                 "Hides the debris particles that burst from a broken block and crumble off the one you mine. Other particles stay."
+            }
+            Item::AutoReconnect => {
+                "Rejoins a server after a lost connection or a restart, never after a kick or ban."
             }
             Item::UiSoundReserve => {
                 "Sounds in the world leave 16 of the 247 sound channels free, so a flood of them (a big explosion) can't silence menu clicks."
@@ -984,6 +1001,7 @@ impl Item {
             Item::LodZoomDetail => Some(Cost::Low),
             Item::ChatAnimation => Some(Cost::None),
             Item::HideBlockParticles
+            | Item::AutoReconnect
             | Item::Splitscreen
             | Item::WheelCyclesSettings
             | Item::SpyglassPolarLook
@@ -1001,6 +1019,7 @@ impl Item {
             Item::Fullbright => e.fullbright,
             Item::DynamicLights => e.dynamic_lights,
             Item::HideBlockParticles => e.hide_block_particles,
+            Item::AutoReconnect => e.auto_reconnect,
             Item::UiSoundReserve => e.ui_sound_reserve,
             Item::MusicPage => e.music_page,
             Item::ChatAnimation => e.chat_animation,
@@ -1037,6 +1056,7 @@ impl Item {
             Item::Fullbright => e.fullbright = !e.fullbright,
             Item::DynamicLights => e.dynamic_lights = !e.dynamic_lights,
             Item::HideBlockParticles => e.hide_block_particles = !e.hide_block_particles,
+            Item::AutoReconnect => e.auto_reconnect = !e.auto_reconnect,
             Item::UiSoundReserve => e.ui_sound_reserve = !e.ui_sound_reserve,
             Item::MusicPage => e.music_page = !e.music_page,
             Item::ChatAnimation => e.chat_animation = !e.chat_animation,
@@ -1148,7 +1168,7 @@ mod tests {
     fn everything_is_off_by_default_and_round_trips() {
         let d = Extras::default();
         assert!(!d.fullbright && !d.dynamic_lights);
-        assert!(!d.zoom && !d.fps && !d.keystrokes && !d.minimap);
+        assert!(!d.zoom && !d.fps && !d.keystrokes && !d.minimap && !d.auto_reconnect);
         assert!(!d.ui_sound_reserve);
         assert!(!d.hide_block_particles);
         assert!(!d.music_page && d.music_off.is_empty());
@@ -1176,6 +1196,7 @@ mod tests {
         e.minimap_zoom = 0.5;
         e.minimap_rotate = true;
         e.minimap_corner = Corner::BottomLeft;
+        e.auto_reconnect = true;
         assert_eq!(Item::HideBlockParticles.switch(&e), Some(false));
         Item::HideBlockParticles.cycle(&mut e, false);
         assert!(e.hide_block_particles);
@@ -1399,8 +1420,8 @@ mod tests {
     #[test]
     fn items_cycle_through_their_values() {
         let mut e = Extras::default();
-        Item::UiSoundReserve.cycle(&mut e, true);
-        assert_eq!(Item::UiSoundReserve.value(&e), "On");
+        Item::AutoReconnect.cycle(&mut e, true);
+        assert_eq!(Item::AutoReconnect.value(&e), "On");
         // The minimap's old keys still parse, for the move to its mod.
         assert_eq!(
             Extras::parse("minimapSize:7\nminimapZoom:3").minimap_zoom,

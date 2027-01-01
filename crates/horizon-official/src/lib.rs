@@ -14,8 +14,7 @@ use horizon_platform::hooks::{self, Hooks};
 use horizon_platform::{mod_links, pack_browser, pages, settings};
 
 /// Every Horizon part in the game, in the order its hooks run.
-const PARTS: [&dyn Hooks; 8] = [
-    &horizon_reconnect::HOOKS,
+const PARTS: [&dyn Hooks; 7] = [
     // The anonymous "I'm playing" ping.
     &horizon_heartbeat::HOOKS,
     // Play with Friends: `friend:` addresses join through its tunnel.
@@ -32,16 +31,14 @@ const PARTS: [&dyn Hooks; 8] = [
     &horizon_perf_share::HOOKS,
 ];
 /// Their settings, in the player's settings files.
-const STORES: [&dyn settings::Store; 5] = [
-    &horizon_reconnect::HOOKS,
+const STORES: [&dyn settings::Store; 4] = [
     &horizon_discord::SETTING,
     &horizon_name_tag::SETTING,
     &horizon_pregen::SETTING,
     &mod_audio::SETTING,
 ];
 /// Their rows and pages in the options screens.
-const PAGES: [&dyn pages::Page; 5] = [
-    &horizon_reconnect::HOOKS,
+const PAGES: [&dyn pages::Page; 4] = [
     &horizon_discord::SECTION,
     &horizon_name_tag::SECTION,
     &horizon_pregen::SECTION,
@@ -92,6 +89,9 @@ pub fn register() {
     for builtin in CLIENT_MODS {
         horizon_game::register_builtin_mod(builtin);
     }
+    if let Err(e) = hooks::disconnect::register(&horizon_reconnect::HOOKS) {
+        log::warn!("Reconnect provider could not register: {e}");
+    }
     let late = PARTS.into_iter().map(hooks::register);
     let late = late.chain(STORES.into_iter().map(settings::register));
     let late = late.chain(MOD_LINKS.iter().map(mod_links::register));
@@ -113,7 +113,7 @@ mod tests {
     use mod_api::__private::game::Fields;
 
     #[test]
-    fn bundled_viewers_need_an_opt_in_and_keep_explicit_disables() {
+    fn bundled_mod_defaults_and_legacy_reconnect_controls() {
         let mut runtime = Runtime::default();
         let mut entries = Vec::new();
         for builtin in CLIENT_MODS {
@@ -138,19 +138,30 @@ mod tests {
         assert!(!off.contains("horizon_inventory"));
         assert!(off.contains("horizon_reconnect"));
         mod_api::testing::with_mods(entries.into(), || {
+            use hooks::{Ended, Server, disconnect};
+            disconnect::register(&horizon_reconnect::HOOKS).unwrap();
+            let legacy = &disconnect::LEGACY;
+            let lost = Ended::new("Timed out", Some("disconnect.timeout"), false);
+            let server = Server::new("example.org", "Player", false);
+            legacy.set_enabled(true);
+            legacy.connecting(&server);
+            assert_eq!(legacy.ended(&lost).unwrap().attempt, 1);
+            // A native menu resets only this tracker before retrying the same address.
+            legacy.left();
+            legacy.connecting(&server);
+            assert_eq!(legacy.ended(&lost).unwrap().attempt, 1);
             assert!(mod_api::__private::set_mod_enabled(
                 "horizon_reconnect",
                 false
             ));
-            let mut rows = vec![];
-            pages::Page::rows(&horizon_reconnect::HOOKS, &mut rows);
-            assert!(rows.is_empty());
+            assert!(!legacy.available());
+            legacy.connecting(&server);
+            assert!(legacy.ended(&lost).is_none());
             assert!(mod_api::__private::set_mod_enabled(
                 "horizon_reconnect",
                 true
             ));
-            pages::Page::rows(&horizon_reconnect::HOOKS, &mut rows);
-            assert_eq!(rows.len(), 1);
+            assert!(legacy.available());
         });
     }
 }

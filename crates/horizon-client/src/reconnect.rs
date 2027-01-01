@@ -1,8 +1,12 @@
-//! Integration check for the reconnect mod with the real language loader.
-pub use horizon_reconnect::allowed;
+//! Older native menu mods call this hook directly to reset just the retry tracker.
+//! The official client supplies the implementation. Other connection hooks never
+//! see a synthetic leave or join when a menu resets the tracker.
+pub use horizon_hooks::Reconnect as Retry;
+pub use horizon_hooks::disconnect::{AutoReconnect, LEGACY as HOOKS};
+
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use horizon_reconnect::allowed;
 
     #[test]
     fn keys_decide_whatever_language_resolved_the_text() {

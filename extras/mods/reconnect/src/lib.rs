@@ -22,7 +22,7 @@ struct ReconnectMod;
 #[mod_api::horizon_mod]
 impl mod_api::Hooks for ReconnectMod {}
 
-use horizon_platform::hooks::{Ended, Hooks, Server, seat};
+use horizon_platform::hooks::{Ended, Hooks, Server, disconnect::Provider, seat};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -37,10 +37,10 @@ pub const STABLE: Duration = Duration::from_secs(60);
 /// Only try again after a temporary failure. In particular a localized
 /// kick or ban takes precedence over any restart text in its message.
 pub fn allowed(reason: &str, key: Option<&str>, from_server: bool) -> bool {
-    use horizon_platform::hooks::disconnect::{DisconnectKind, classify};
+    use horizon_platform::hooks::disconnect::{Cause, classify};
     matches!(
         classify(reason, key, from_server),
-        DisconnectKind::NetworkError | DisconnectKind::ServerClosed
+        Cause::NetworkError | Cause::ServerClosed
     )
 }
 
@@ -124,16 +124,22 @@ struct Seat {
     enabled: bool,
 }
 
-impl AutoReconnect {
+impl Provider for AutoReconnect {
+    fn available(&self) -> bool {
+        mod_api::__private::mod_index(BUILT.id).is_some_and(mod_api::__private::mod_index_on)
+    }
     /// The `autoReconnect` setting of the player whose turn it is.
-    pub fn set_enabled(&self, on: bool) {
+    fn set_enabled(&self, on: bool) {
         self.with(|s| {
-            s.enabled = on;
-            if !on {
+            if s.enabled && !on {
                 s.tracker.reset();
             }
+            s.enabled = on;
         });
     }
+}
+
+impl AutoReconnect {
     fn with<T>(&self, f: impl FnOnce(&mut Seat) -> T) -> T {
         let mut seats = self.seats.lock().unwrap_or_else(|e| e.into_inner());
         let i = seat();
@@ -142,12 +148,6 @@ impl AutoReconnect {
         }
         f(&mut seats[i])
     }
-}
-
-// This page and lifecycle adapter are registered before the host selects mods.
-// An absent entry (for example on a dedicated server) has no behavior.
-fn active() -> bool {
-    mod_api::__private::mod_index(BUILT.id).is_some_and(mod_api::__private::mod_index_on)
 }
 
 impl Hooks for AutoReconnect {
@@ -165,7 +165,7 @@ impl Hooks for AutoReconnect {
     }
     fn ended(&self, end: &Ended<'_>) -> Option<Retry> {
         self.with(|s| {
-            if !s.enabled || !active() {
+            if !s.enabled || !self.available() {
                 s.tracker.reset();
                 return None;
             }
@@ -175,67 +175,12 @@ impl Hooks for AutoReconnect {
     }
 }
 
-use horizon_platform::pages::{Act, Label, Page, Place, Row};
-use horizon_platform::settings::Store;
-
-const KEY: &str = "autoReconnect";
-impl Store for AutoReconnect {
-    fn file(&self) -> &'static str {
-        "horizon-extras.txt"
-    }
-    fn owns(&self, key: &str) -> bool {
-        key == KEY
-    }
-    fn defaults(&self) {
-        self.set_enabled(false);
-    }
-    fn load(&self, _: &str, value: &str) {
-        if let Ok(on) = value.parse() {
-            self.set_enabled(on);
-        }
-    }
-    fn save(&self, line: &mut dyn FnMut(&str, &str)) {
-        line(KEY, if self.is_default() { "false" } else { "true" });
-    }
-    fn is_default(&self) -> bool {
-        self.with(|s| !s.enabled)
-    }
-}
-
-impl Page for AutoReconnect {
-    fn id(&self) -> &'static str {
-        "horizon-reconnect.extras"
-    }
-    fn title(&self) -> &'static str {
-        "horizon.extras.header.multiplayer"
-    }
-    fn place(&self) -> Place {
-        Place::Extras
-    }
-    fn rows(&self, rows: &mut Vec<Row>) {
-        if active() {
-            rows.push(Row::Toggle {
-                label: "horizon.extras.auto_reconnect",
-                on: !self.is_default(),
-            });
-        }
-    }
-    fn act(&self, row: usize, act: Act) {
-        if active() && row == 0 && matches!(act, Act::Press | Act::PressBack) {
-            self.set_enabled(self.is_default());
-        }
-    }
-    fn tooltip(&self, _: usize) -> Option<Label> {
-        Some(Label::Key("horizon.extras.auto_reconnect.tooltip"))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn original_preference_and_page_drive_the_live_connection() {
+    fn disabled_mod_never_plans_a_retry_even_with_the_saved_setting_on() {
         mod_api::testing::with_mods(vec![entry()].into(), || {
             let hooks = AutoReconnect {
                 seats: Mutex::new(Vec::new()),
@@ -244,39 +189,13 @@ mod tests {
             let lost = Ended::new("Timed out", Some("disconnect.timeout"), false);
             hooks.connecting(&server);
             assert!(hooks.ended(&lost).is_none());
-            assert!(hooks.owns("autoReconnect"));
-            hooks.load("autoReconnect", "true");
-            hooks.connecting(&server);
-            assert_eq!(hooks.ended(&lost).unwrap().attempt, 1);
-            let mut rows = vec![];
-            hooks.rows(&mut rows);
-            assert!(matches!(&rows[..], [Row::Toggle { on: true, .. }]));
-            hooks.act(0, Act::Press);
+            hooks.set_enabled(true);
+            assert!(mod_api::__private::set_mod_enabled(BUILT.id, false));
             hooks.connecting(&server);
             assert!(hooks.ended(&lost).is_none());
-            let mut saved = String::new();
-            hooks.save(&mut |k, v| saved = format!("{k}:{v}"));
-            assert_eq!(saved, "autoReconnect:false");
-        });
-    }
-
-    #[test]
-    fn no_retries_or_controls_without_the_client_mod() {
-        let hooks = AutoReconnect {
-            seats: Mutex::new(Vec::new()),
-        };
-        mod_api::testing::with_mods(vec![].into(), || {
-            hooks.set_enabled(true);
-            hooks.connecting(&Server::new("example.org", "A", false));
-            assert!(
-                hooks
-                    .ended(&Ended::new("Timed out", Some("disconnect.timeout"), false))
-                    .is_none()
-            );
-            let mut rows = vec![];
-            hooks.rows(&mut rows);
-            assert!(rows.is_empty());
-            assert!(!hooks.is_default(), "the saved preference survives");
+            assert!(mod_api::__private::set_mod_enabled(BUILT.id, true));
+            hooks.connecting(&server);
+            assert_eq!(hooks.ended(&lost).unwrap().attempt, 1);
         });
     }
 

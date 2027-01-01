@@ -5,8 +5,21 @@
 use crate::{multiplayer, net, title};
 use horizon_hooks::{Ended, Reconnect, Server, engine};
 
-pub use horizon_hooks::disconnect::DisconnectKind;
-use horizon_hooks::disconnect::classify;
+/// Why the last connection ended, coarse enough for a mod to decide whether a
+/// reconnect is sensible. The reason text carries the detail.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DisconnectKind {
+    /// The player left on purpose.
+    UserQuit,
+    /// The server removed the player: a kick, a ban, or a whitelist refusal.
+    Kicked,
+    /// The server closed, is restarting, or the attempt timed out: retryable.
+    ServerClosed,
+    /// The connection itself failed.
+    NetworkError,
+    /// Anything else.
+    Other,
+}
 
 /// The last disconnect as the mod API reads it: the reason as shown to the
 /// player, the server address, and the coarse kind.
@@ -18,6 +31,17 @@ pub struct LastDisconnect {
     pub address: Option<String>,
     /// The coarse kind.
     pub kind: DisconnectKind,
+}
+
+// Keep the declared native enum at its existing path.
+fn classify(reason: &str, key: Option<&str>, from_server: bool) -> DisconnectKind {
+    use horizon_hooks::disconnect::{self, Cause};
+    match disconnect::classify(reason, key, from_server) {
+        Cause::Kicked => DisconnectKind::Kicked,
+        Cause::ServerClosed => DisconnectKind::ServerClosed,
+        Cause::NetworkError => DisconnectKind::NetworkError,
+        Cause::Other => DisconnectKind::Other,
+    }
 }
 
 /// What the window knows of its last server. Forgotten when the player leaves it, or when a

@@ -19,7 +19,7 @@ player names, Mouse Tweaks wheel controls, hitbox eye and view lines, and HUD ba
 | Dynamic lights: item glow, nearest sources | `crates/horizon-client-render/src/dynamic_light.rs` (unit tested), `game/interface/dynamic_lights.rs`, `terrain.wgsl` and `entity.wgsl` (`dynamic_block_light`) |
 | HUD drawing (a native mod's minimap, corner stacking) | `crates/horizon-client/src/extras_hud.rs` |
 | Minimap colours, tiles and image (for the Minimap native mod) | `crates/horizon-client-render/src/minimap.rs` |
-| Reconnect policy, settings and backoff | `extras/mods/reconnect` plans a retry. The engine shows and runs it in `last_server.rs` and `game/world/world_session.rs`. |
+| Reconnect policy and backoff | `extras/mods/reconnect` plans a retry. The engine shows and runs it in `last_server.rs` and `game/world/world_session.rs`. |
 | Game glue (input hooks, per-frame update) | `crates/horizon-client/src/game/interface/extras.rs`; each extra's own glue in a child module, `game/interface/extras/` |
 | Mouse Tweaks-style controls, sort buttons | `extras/mods/inventory/src/tweaks.rs`, `extras/mods/inventory/src/sorting.rs` (the built-in `horizon_inventory` mod) |
 | Sort order and its clicks | `extras/mods/inventory/src/plan.rs` (pure, unit tested) |
@@ -156,8 +156,9 @@ The game retains minimap drawing hooks (`native_minimap` in `native_hooks/`, [Mi
   nothing is sent (`game.rs`, `destroy_particles` and `crack_particle`).
 
 ### Auto-reconnect (`autoReconnect`, default off)
-- The bundled `horizon_reconnect` mod owns this setting. Switching the mod off in **Options → Mods**
-  hides the row and keeps the saved choice for the next time you enable it.
+- The bundled `horizon_reconnect` mod decides when to retry. Turning it off in **Options → Mods**
+  hides this row and keeps the choice for the next time you enable it. Native menus can still edit
+  `Extras::auto_reconnect` and reset the retry tracker through `horizon_client::reconnect::HOOKS`.
 - On the "Connection lost" screen after a multiplayer connection drops, a
   countdown "Reconnecting in N s" with a Cancel button, then a new connection
   to the same address.
