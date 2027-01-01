@@ -13,10 +13,8 @@ fn locked(guard: &SharedChatGuard) -> std::sync::MutexGuard<'_, Box<dyn ChatGuar
 }
 
 impl Hub {
-    pub(crate) fn set_word_list(
-        &mut self,
-        words: Option<horizon_server_files::chat_guard::WordList>,
-    ) {
+    /// Dedicated startup supplies one matcher for this hub and all its regions.
+    pub fn set_word_list(&mut self, words: Option<horizon_server_files::chat_guard::WordList>) {
         self.chat_filter = None;
         self.word_list = words;
     }
