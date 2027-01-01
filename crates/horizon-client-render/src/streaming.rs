@@ -49,7 +49,6 @@ mod band_tests;
 mod bounded;
 mod commit;
 mod decoration_chain;
-mod decoration_log;
 mod deferred;
 mod distant_detail;
 mod dynamic_emission;
@@ -1005,8 +1004,6 @@ impl Streaming {
         // A crash stop clears the counter while a decoration is still out
         // (`abort_generation`): its late result must not take it below zero.
         self.decorating = self.decorating.saturating_sub(1);
-        let log = &self.shared.decoration_log;
-        log.decorated(x, z, log.turn());
         for i in &finals {
             let key = self.stored(x + (i % 3) as i32 - 1, z + (i / 3) as i32 - 1);
             self.decorating_finals.remove(&key);
@@ -1061,11 +1058,9 @@ impl Streaming {
         x: i32,
         z: i32,
         protos: Vec<((i32, i32), Proto)>,
-        turn: u64,
         world: &World,
     ) {
         self.result_arrived();
-        self.shared.decoration_log.decorated(x, z, turn);
         // Not there after `abort_generation`.
         if self.chained.remove(&(x, z)) {
             self.decorating -= 1;

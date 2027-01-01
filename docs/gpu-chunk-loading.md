@@ -100,7 +100,7 @@ Where the shaders are fast enough to change what is ready first, one more thing 
 chunks are decorated in, as vanilla's does ([Decoration order](world-generation.md#decoration-order)). `/pregen` keeps a fixed order, so
 its saves can be compared block by block. A player who teleports away while the first view is still loading leaves a band
 of chunks at its edge that differs between the setting on and off, by about 21,000 blocks in one test. The GPU's results
-are not the cause. `tools/decoration_replay.py` decorates such a view again on the CPU in the order each run logged: both
+are not the cause. A tool used during development, not kept, decorated such a view again on the CPU in the order each run logged: both
 runs differ from their replay by the same amount (15,906 blocks on, 15,869 off), all of it water, lava, leaves, fences and
 gravel that the running game changed afterwards. The chunks saved half-made, before the game could change them, match the replay exactly. The
 `decorated_region` harness compares views left early with vanilla.
@@ -136,6 +136,10 @@ turns; five rounds for `/pregen`, three for the rest.
 
 The five `/pregen` runs with it on: 4,735, 4,792, 4,903, 4,904 and 4,969. Runs during which other programs took over half a core,
 or a game was played, were repeated; the seven of those with it on had a median of 4,731 and a lowest of 4,470.
+
+Two small caches, one of written block states and one of the chunk a decoration waits for, were removed after that because
+they gained nothing. On 2027-01-01, five rounds in turn with the setting on: 4,788 saved chunks a second with them, 4,842
+without, and 66.1 and 66.3 s of processor time.
 
 ### Each stage by itself
 
