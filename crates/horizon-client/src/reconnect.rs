@@ -3,10 +3,12 @@
 //! see a synthetic leave or join when a menu resets the tracker.
 pub use horizon_hooks::Reconnect as Retry;
 pub use horizon_hooks::disconnect::{AutoReconnect, LEGACY as HOOKS};
+#[cfg(test)]
+pub use horizon_reconnect::allowed;
 
 #[cfg(test)]
 mod tests {
-    use horizon_reconnect::allowed;
+    use super::allowed;
 
     #[test]
     fn keys_decide_whatever_language_resolved_the_text() {
