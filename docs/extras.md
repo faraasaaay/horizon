@@ -156,8 +156,9 @@ The game retains minimap drawing hooks (`native_minimap` in `native_hooks/`, [Mi
   nothing is sent (`game.rs`, `destroy_particles` and `crack_particle`).
 
 ### Auto-reconnect (`autoReconnect`, default off)
-- The bundled `horizon_reconnect` mod decides when to retry. Turning it off in **Options → Mods**
-  hides this row and keeps the choice for the next time you enable it. Native menus can still edit
+- The bundled `horizon_reconnect` mod decides when to retry. **Options → Mods** lists it.
+  To disable the provider, set `mod.horizon_reconnect:false` in the instance's `horizon-mods.txt`
+  and restart. This hides the row and keeps your choice for next time. Native menus can still edit
   `Extras::auto_reconnect` and reset the retry tracker through `horizon_client::reconnect::HOOKS`.
 - On the "Connection lost" screen after a multiplayer connection drops, a
   countdown "Reconnecting in N s" with a Cancel button, then a new connection

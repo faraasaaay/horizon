@@ -56,7 +56,14 @@ const CLIENT_MODS: [horizon_game::BuiltinMod; 2] = [
     horizon_game::BuiltinMod {
         built: horizon_reconnect::BUILT,
         manifest_toml: horizon_reconnect::MANIFEST_TOML,
-        entry: horizon_reconnect::entry,
+        // The host skips this entry if a native package already owns the ID.
+        // Only attach the policy when our own built-in was selected.
+        entry: || {
+            if let Err(e) = hooks::disconnect::register(&horizon_reconnect::HOOKS) {
+                log::warn!("Reconnect provider could not register: {e}");
+            }
+            horizon_reconnect::entry()
+        },
         legacy_preferences: |_, _, _| {},
     },
 ];
@@ -88,9 +95,6 @@ pub fn register() {
     horizon_game::give_menu_look();
     for builtin in CLIENT_MODS {
         horizon_game::register_builtin_mod(builtin);
-    }
-    if let Err(e) = hooks::disconnect::register(&horizon_reconnect::HOOKS) {
-        log::warn!("Reconnect provider could not register: {e}");
     }
     let late = PARTS.into_iter().map(hooks::register);
     let late = late.chain(STORES.into_iter().map(settings::register));
@@ -139,7 +143,6 @@ mod tests {
         assert!(off.contains("horizon_reconnect"));
         mod_api::testing::with_mods(entries.into(), || {
             use hooks::{Ended, Server, disconnect};
-            disconnect::register(&horizon_reconnect::HOOKS).unwrap();
             let legacy = &disconnect::LEGACY;
             let lost = Ended::new("Timed out", Some("disconnect.timeout"), false);
             let server = Server::new("example.org", "Player", false);

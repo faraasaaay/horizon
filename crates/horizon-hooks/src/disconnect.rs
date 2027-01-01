@@ -112,17 +112,17 @@ pub trait Provider: crate::Hooks {
     fn set_enabled(&self, on: bool);
 }
 
-pub struct AutoReconnect(std::sync::OnceLock<Option<&'static dyn Provider>>);
+pub struct AutoReconnect(std::sync::OnceLock<&'static dyn Provider>);
 pub static LEGACY: AutoReconnect = AutoReconnect(std::sync::OnceLock::new());
 
 /// The official client supplies the provider before the first settings or connection event.
 pub fn register(provider: &'static dyn Provider) -> Result<(), crate::TooLate> {
-    LEGACY.0.set(Some(provider)).map_err(|_| crate::TooLate)
+    LEGACY.0.set(provider).map_err(|_| crate::TooLate)
 }
 
 impl AutoReconnect {
     fn provider(&self) -> Option<&'static dyn Provider> {
-        *self.0.get_or_init(|| None)
+        self.0.get().copied()
     }
     pub fn available(&self) -> bool {
         self.provider().is_some_and(Provider::available)
