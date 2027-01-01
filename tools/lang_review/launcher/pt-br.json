@@ -286,7 +286,6 @@
   "most players": "maioria dos jogadores",
   "newest stable version": "versão estável mais recente",
   "not found": "não encontrado",
-  "only on CurseForge (CurseForge downloads coming soon: choose your installed instance instead)": "somente no CurseForge (downloads pelo CurseForge em breve: escolha uma instância já instalada)",
   "simulation distance": "distância de simulação",
   "the message in the server list": "a mensagem na lista de servidores",
   "the port": "a porta",
@@ -306,5 +305,7 @@
   "{time} in total · last played {when}": "{time} no total · jogado pela última vez {when}",
   "{version} available": "{version} disponível",
   "{version} from Horizon's registry, its own profile: {mods}": "{version} do catálogo do Horizon, em seu próprio perfil: {mods}",
-  "{version} is not installed": "{version} não está instalada"
+  "{version} is not installed": "{version} não está instalada",
+  "\n  • Sign in with a Microsoft account that owns Minecraft: Java Edition to download {version} from Mojang.": "\n  • Entre com uma conta da Microsoft que tenha o Minecraft: Java Edition adquirido para baixar {version} da Mojang.",
+  "A copy with the same worlds, options and packs.": "Uma cópia com os mesmos mundos, opções e pacotes."
 }

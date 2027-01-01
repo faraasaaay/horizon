@@ -1421,5 +1421,7 @@
   "Couldn't load dependencies.": "Não foi possível carregar as dependências.",
   "Horizon Launcher is already open.": "Horizon Launcher is already open.",
   "OK": "OK",
-  "Open another window even when the launcher is already open": "Open another window even when the launcher is already open"
+  "Open another window even when the launcher is already open": "Open another window even when the launcher is already open",
+  "\n  • Sign in with a Microsoft account that owns Minecraft: Java Edition to download {version} from Mojang.": "\n  • Entre com uma conta da Microsoft que tenha o Minecraft: Java Edition adquirido para baixar {version} da Mojang.",
+  "A copy with the same worlds, options and packs.": "Uma cópia com os mesmos mundos, opções e pacotes."
 }
