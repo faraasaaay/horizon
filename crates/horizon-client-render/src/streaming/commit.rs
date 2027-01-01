@@ -168,6 +168,7 @@ impl Streaming {
         } else if !self.between_ticks {
             self.scan_age = self.scan_age.saturating_add(1);
         }
+        (self.heading).update(std::time::Instant::now(), self.center, self.radius);
         self.requeue();
         if self.remote && self.mesh {
             self.relight_arrivals(world);
@@ -490,6 +491,7 @@ impl Streaming {
         gone.clear();
         let mut candidates = std::mem::take(&mut self.mesh_candidates_scratch);
         candidates.clear();
+        let ahead = self.heading.ahead();
         let mut hz_laps = crate::spans::laps();
         // The marks only lose a column when what keeps it (a proto, a finishing job, a resident or lent
         // chunk) goes: while those only come, the pass finds nothing.
@@ -713,7 +715,8 @@ impl Streaming {
                     };
                     if deep && !has_final && keys.iter().all(whole) {
                         let next = Job::DecorateNext(x, z);
-                        let priority = queued_priority(self.distance(x, z), 1, &next);
+                        let priority =
+                            queued_priority(self.distance(x, z), 1, &next, self.chunks_first());
                         let protos = std::cell::RefCell::new(&mut self.protos);
                         let there = |k| matches!(protos.borrow().get(&k), Some(Some(_)));
                         let take = |k| {
@@ -805,7 +808,7 @@ impl Streaming {
                         && self.light_region_ready(world, x, z)
                         && self.lighting_of(world, x, z) != light_four::Lighting::Held
                     {
-                        light.push((ranges.job_priority(x, z), x, z));
+                        light.push((ranges.job_priority_from(ahead, x, z), x, z));
                     }
                 }
             }
@@ -907,7 +910,9 @@ impl Streaming {
         const REFILL_LIMIT: usize = 4 * MESHES_PER_WORKER;
         let usual = workers * MESHES_PER_WORKER;
         let held = self.meshing.len() + self.upload_backlog;
-        let mut room = usual.saturating_sub(held);
+        // A frame is long enough for the workers to finish that many and wait: a fast player's view needs more.
+        let most = usual * if self.heading.fast() { 2 } else { 1 };
+        let mut room = most.saturating_sub(held);
         // A single worker can finish 32 cheap meshes long before the next
         // frame (#25102). When the last batch drained, allow up to a normal
         // four-worker batch. Budget half a frame per worker, at most 8 ms.
@@ -958,7 +963,7 @@ impl Streaming {
                 // back.
                 // Block edits may also have deferred light changes (relight_arrivals).
                 if !self.light_backlog.holds((x, z)) && ready((x, z)) {
-                    candidates.push((ranges.priority(x, z), x, z, sections));
+                    candidates.push((ranges.job_priority_from(ahead, x, z), x, z, sections));
                 }
                 // Only submission consumes a ready column's dirty sections.
                 true
@@ -1087,6 +1092,7 @@ impl Streaming {
                 band: self.band.as_ref(),
                 alias: &self.alias,
             },
+            ahead: self.heading.ahead(),
             world,
             generating: &self.generating,
             failed: &self.failed,

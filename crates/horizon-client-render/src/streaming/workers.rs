@@ -597,25 +597,41 @@ impl<G: ChunkGenerator> Jobs<G> {
                 let finals = finals.into_iter().map(|(i, _)| i).collect();
                 Done::Decorated(x, z, region, finals, writes)
             }
-            Job::DecorateNext(x, z) => {
-                let (keys, mut region) = shared.chain.start((x, z))?;
-                generator.decorate(&mut *worker, &mut region);
-                let (free, ready) = shared.chain.end((x, z), keys, *region);
-                if !ready.is_empty() {
-                    let mut queue = shared.queue.lock().unwrap();
-                    queue
-                        .pending
-                        .extend(ready.iter().map(|&((x, z), priority)| Queued {
-                            priority,
-                            at: Some((x, z)),
-                            ..again(Job::DecorateNext(x, z))
-                        }));
+            Job::DecorateNext(mut x, mut z) => {
+                // What waited for a decoration goes on right here: through the queue it waited behind other jobs,
+                // and every decoration after it with it. Not for ever: the queue has more urgent jobs too.
+                const IN_A_ROW: usize = 64;
+                let mut left = IN_A_ROW;
+                loop {
+                    let (keys, mut region) = shared.chain.start((x, z))?;
+                    generator.decorate(&mut *worker, &mut region);
+                    let (free, mut ready) = shared.chain.end((x, z), keys, *region);
+                    left -= 1;
+                    let aborted = shared.aborted.load(std::sync::atomic::Ordering::Relaxed);
+                    let next =
+                        (left > 0 && !aborted && !ready.is_empty()).then(|| ready.remove(0).0);
+                    // Without a next one this worker takes one of them from the queue.
+                    let wake = ready.len().saturating_sub(usize::from(next.is_none()));
+                    if !ready.is_empty() {
+                        let mut queue = shared.queue.lock().unwrap();
+                        queue
+                            .pending
+                            .extend(ready.iter().map(|&((x, z), priority)| Queued {
+                                priority,
+                                at: Some((x, z)),
+                                ..again(Job::DecorateNext(x, z))
+                            }));
+                    }
+                    for _ in 0..wake {
+                        horizon_threads::jobs::pool().notify();
+                    }
+                    let done = Done::DecoratedNext(x, z, free);
+                    let Some(next) = next else {
+                        break done;
+                    };
+                    shared.done.send(done);
+                    (x, z) = next;
                 }
-                // This worker takes one itself.
-                for _ in 1..ready.len() {
-                    horizon_threads::jobs::pool().notify();
-                }
-                Done::DecoratedNext(x, z, free)
             }
             Job::Finish(proto, (x, z), read, shared) => {
                 let (saved, unread) = if shared {
@@ -730,14 +746,18 @@ pub(super) fn lower_extra_mesh_priority(batch: &mut [Queued], usual: usize) -> b
 
 /// The queued jobs' priorities computed again from each one's column
 /// `distance` (`Streaming::submit`).
-pub(super) fn rank_again(queue: &mut BinaryHeap<Queued>, distance: impl Fn(i32, i32) -> i64) {
+pub(super) fn rank_again(
+    queue: &mut BinaryHeap<Queued>,
+    chunks_first: bool,
+    distance: impl Fn(i32, i32) -> i64,
+) {
     if queue.is_empty() {
         return;
     }
     let mut jobs = std::mem::take(queue).into_vec();
     for job in &mut jobs {
         if let Some(nearest) = job.columns().map(|(x, z)| distance(x, z)).min() {
-            job.priority = queued_priority(nearest, job.bias, &job.job);
+            job.priority = queued_priority(nearest, job.bias, &job.job, chunks_first);
         }
     }
     *queue = BinaryHeap::from(jobs);

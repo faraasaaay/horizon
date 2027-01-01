@@ -58,6 +58,7 @@ mod forced_ring;
 mod generation_scan;
 pub mod gpu_batches;
 mod gpu_light;
+mod heading;
 pub mod immediate_mesh;
 mod job_order;
 mod light_backlog;
@@ -213,6 +214,8 @@ pub struct Streaming {
     /// What the queued jobs' priorities were computed from (`requeue`): the
     /// centre, the band, the extra areas, and the forced chunks.
     queue_basis: forced_ring::Basis,
+    /// Where the player is heading: what jobs are ranked from.
+    heading: heading::Heading,
     /// Re-rank any extra mesh jobs still waiting on the next update.
     restore_mesh_priority: bool,
     finishing: FxHashSet<(i32, i32)>,
@@ -524,6 +527,7 @@ impl Streaming {
             order_area: None,
             pumping: None,
             queue_basis: Default::default(),
+            heading: Default::default(),
             restore_mesh_priority: false,
             finishing: Default::default(),
             decorates: generator.decorates(),
@@ -921,7 +925,7 @@ impl Streaming {
     fn submit(&mut self, at: Option<(i32, i32)>, bias: i64, job: Job) {
         self.order += 1;
         let priority = at.map_or(i64::MIN, |(x, z)| {
-            queued_priority(self.distance(x, z), bias, &job)
+            queued_priority(self.distance(x, z), bias, &job, self.chunks_first())
         });
         self.shared.queue.lock().unwrap().pending.push(Queued {
             priority,
@@ -954,7 +958,8 @@ impl Streaming {
             let mut guard = self.shared.queue.lock().unwrap();
             std::mem::take(&mut guard.pending)
         };
-        rank_again(&mut queue, |x, z| self.distance(x, z));
+        let first = self.chunks_first();
+        rank_again(&mut queue, first, |x, z| self.distance(x, z));
         let mut guard = self.shared.queue.lock().unwrap();
         queue.append(&mut guard.pending);
         let wake_workers = !queue.is_empty();
@@ -1264,7 +1269,12 @@ impl Streaming {
     }
     /// The order jobs around the player run in, lowest first.
     fn distance(&self, x: i32, z: i32) -> i64 {
-        self.ranges().job_priority(x, z)
+        self.ranges().job_priority_from(self.heading.ahead(), x, z)
+    }
+    /// Whether chunks are made before any is meshed: a fast player's view needs more of them than what the
+    /// meshes leave, and with the GPU's terrain their jobs are short enough to leave the meshes theirs.
+    fn chunks_first(&self) -> bool {
+        self.gpu.is_some() && self.heading.fast()
     }
     /// The 3x3 a light job reads: the finished columns, and for a neighbour
     /// that will not finish (past the area), its decorated proto chunk, as
