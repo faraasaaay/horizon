@@ -761,12 +761,6 @@ impl Launcher {
             ));
         }
         let links = [
-            (
-                "atlas",
-                tr("Horizon Atlas"),
-                "globe-02",
-                "https://github.com/nezbut/horizon-atlas".to_string(),
-            ),
             ("docs", tr("Documentation"), "book", self.links.docs.clone()),
             (
                 "website",
