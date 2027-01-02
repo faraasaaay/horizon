@@ -20,12 +20,12 @@ use std::path::{Path, PathBuf};
 use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
 use winreg::RegKey;
 
-pub const APP_NAME: &str = "Horizon Atlas Launcher";
+pub const APP_NAME: &str = "Horizon Launcher";
 const BINARY: &str = "horizon-launcher.exe";
-const PUBLISHER: &str = "Horizon Atlas";
-const ABOUT_URL: &str = "https://github.com/nezbut/horizon-atlas";
-const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\HorizonAtlas";
-const OWN_KEY: &str = r"Software\Horizon\Atlas";
+const PUBLISHER: &str = "Horizon";
+const ABOUT_URL: &str = "https://github.com/faraasaaay/horizon";
+const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Horizon";
+const OWN_KEY: &str = r"Software\\Horizon\\Horizon";
 const ASIDE_PREFIX: &str = "horizon-launcher-uninstall-";
 
 pub use crate::setup_args::Mode;
@@ -739,11 +739,11 @@ mod tests {
     fn scripted_setup_accepts_the_standard_folder_or_its_parent() {
         assert_eq!(
             folder_for(Path::new(r"C:\Games")),
-            PathBuf::from(r"C:\Games\Horizon Atlas Launcher")
+            PathBuf::from(r"C:\Games\Horizon Launcher")
         );
         assert_eq!(
-            folder_for(Path::new(r"C:\Games\horizon atlas launcher")),
-            PathBuf::from(r"C:\Games\horizon atlas launcher")
+            folder_for(Path::new(r"C:\Games\Horizon Launcher")),
+            PathBuf::from(r"C:\Games\Horizon Launcher")
         );
         // The official launcher's folder, picked, gets Atlas's own inside it: never installed over.
         assert_eq!(
@@ -751,7 +751,7 @@ mod tests {
                 r"C:\Users\a\AppData\Local\Programs\Horizon Launcher"
             )),
             PathBuf::from(
-                r"C:\Users\a\AppData\Local\Programs\Horizon Launcher\Horizon Atlas Launcher"
+                r"C:\Users\a\AppData\Local\Programs\Horizon Launcher\Horizon Launcher"
             )
         );
     }

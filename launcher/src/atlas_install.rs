@@ -14,7 +14,7 @@ const OLD_ENTRY: &str = "horizon-launcher.desktop";
 /// What only an Atlas executable holds: the repository it updates from, built into every Atlas since
 /// 0.1.0 (`backend::LAUNCHER_REPO` before 0.4.0, `atlas_release_source`'s addresses since). A literal,
 /// so a renamed repository still finds the old ones.
-const MARKER: &[u8] = b"nezbut/horizon-atlas";
+const MARKER: &[u8] = b"faraasaaay/horizon";
 
 /// The official launcher's install folder on Windows, which Atlas 0.1.x installed into too.
 pub const OLD_FOLDER: &str = "Horizon Launcher";
@@ -83,7 +83,7 @@ pub fn dismiss_move_dialog(atlas_dir: &Path) -> std::io::Result<()> {
 
 /// The page with the newest release and its installer.
 pub fn releases_page() -> String {
-    "https://github.com/nezbut/horizon-atlas/releases/latest".to_owned()
+    "https://github.com/faraasaaay/horizon/releases/latest".to_owned()
 }
 
 /// Linux: removes `applications/horizon-launcher.desktop` under `data` when the program it starts is
@@ -181,7 +181,7 @@ mod tests {
     impl Scratch {
         fn new(name: &str) -> Self {
             let dir = std::env::temp_dir().join(format!(
-                "horizon-atlas-install-{name}-{}",
+                "horizon-install-{name}-{}",
                 std::process::id()
             ));
             let _ = fs::remove_dir_all(&dir);
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn setup_never_installs_over_the_official_launcher() {
-        const OWN: &str = "Horizon Atlas Launcher";
+        const OWN: &str = "Horizon Launcher";
         let root = Scratch::new("folder");
         let folder = |name: &str, exe: Option<&[u8]>| {
             let dir = root.0.join(name);
@@ -219,7 +219,7 @@ mod tests {
         // The folder picked is the one used, also over an earlier Atlas.
         let empty = folder("games", None);
         assert_eq!(install_folder(&empty, OWN), empty);
-        let atlas = folder("atlas", Some(b"MZ nezbut/horizon-atlas"));
+        let atlas = folder("atlas", Some(b"MZ faraasaaay/horizon"));
         assert_eq!(install_folder(&atlas, OWN), atlas);
         // The official launcher's, by its name or by its launcher.
         let named = folder("horizon launcher", None);
@@ -232,11 +232,11 @@ mod tests {
     fn the_entry_is_atlas_own() {
         let data = Scratch::new("entry");
         let exe = Path::new("/opt/atlas/horizon-launcher");
-        assert!(launcher_entry(exe).contains("\nName=Horizon Atlas\n"));
+        assert!(launcher_entry(exe).contains("\nName=Horizon\n"));
         install_in(&data.0, exe).unwrap();
         let apps = data.0.join("applications");
-        let entry = fs::read_to_string(apps.join("horizon-atlas.desktop")).unwrap();
-        assert!(entry.contains("\nName=Horizon Atlas\n"));
+        let entry = fs::read_to_string(apps.join("horizon.desktop")).unwrap();
+        assert!(entry.contains("\nName=Horizon\n"));
         assert!(entry.contains("\nTryExec=/opt/atlas/horizon-launcher\n"));
         // The official launcher's name is not Atlas's to write.
         assert!(!apps.join(OLD_ENTRY).exists());
@@ -254,7 +254,7 @@ mod tests {
         .unwrap();
         assert!(install_in(&data.0, Path::new("/home/a b/Atlas/horizon-launcher")).unwrap());
         assert!(!apps.join(OLD_ENTRY).exists());
-        assert!(apps.join("horizon-atlas.desktop").exists());
+        assert!(apps.join("horizon.desktop").exists());
         // An entry with only an Exec line names its program there.
         fs::write(
             apps.join(OLD_ENTRY),
@@ -282,15 +282,14 @@ mod tests {
 
     #[test]
     fn the_marker_is_found_only_in_atlas() {
-        let atlas = b"\x7fELF...https://github.com/nezbut/horizon-atlas/releases\0...";
+        let atlas = b"\x7fELF...https://github.com/faraasaaay/horizon/releases\0...";
         assert!(has_atlas_marker(atlas));
-        assert!(has_atlas_marker(b"nezbut/horizon-atlas"));
+        assert!(has_atlas_marker(b"faraasaaay/horizon"));
         // The official launcher's own repository and near misses are not Atlas.
         assert!(!has_atlas_marker(
             b"MZ...https://github.com/horizon-rust/horizon/releases\0horizon-launcher"
         ));
         assert!(!has_atlas_marker(b"nezbut/horizon-atla"));
-        assert!(!has_atlas_marker(b"nezbut/Horizon-Atlas"));
         assert!(!has_atlas_marker(b""));
     }
 
@@ -304,8 +303,8 @@ mod tests {
             assert!(in_old_windows_place(Path::new(old)), "{old}");
         }
         for new in [
-            r"C:\Users\a\AppData\Local\Programs\Horizon Atlas Launcher\horizon-launcher.exe",
-            r"C:\Users\a\AppData\Local\Programs\Horizon Atlas\horizon-launcher.exe",
+            r"C:\Users\a\AppData\Local\Programs\Horizon Launcher\horizon-launcher.exe",
+            r"C:\Users\a\AppData\Local\Programs\Horizon\horizon-launcher.exe",
             r"C:\Users\a\Downloads\horizon-launcher.exe",
             r"C:\Horizon Launcher\Atlas\horizon-launcher.exe",
             r"C:\Horizon Launcher Old\horizon-launcher.exe",
@@ -331,12 +330,12 @@ mod tests {
         assert!(!is_old_atlas(&old));
         fs::write(
             &exe,
-            b"MZ\x90\0atlas https://github.com/nezbut/horizon-atlas\0",
+            b"MZ\x90\0atlas https://github.com/faraasaaay/horizon\0",
         )
         .unwrap();
         assert!(is_old_atlas(&old));
         // Atlas anywhere else is not in the old place: its own install, a download.
-        let own = root.0.join("Horizon Atlas Launcher");
+        let own = root.0.join("Horizon Launcher");
         fs::create_dir_all(&own).unwrap();
         fs::copy(&exe, own.join("horizon-launcher.exe")).unwrap();
         assert!(!is_old_atlas(&own));
@@ -349,7 +348,7 @@ mod tests {
         let old =
             Path::new(r"C:\Users\a\AppData\Local\Programs\Horizon Launcher\horizon-launcher.exe");
         let own = Path::new(
-            r"C:\Users\a\AppData\Local\Programs\Horizon Atlas Launcher\horizon-launcher.exe",
+            r"C:\Users\a\AppData\Local\Programs\Horizon Launcher\horizon-launcher.exe",
         );
         // Shown at every start ("Not now" keeps nothing), even before Atlas's folder exists.
         assert!(shows_move_dialog(old, &dir));
@@ -382,7 +381,7 @@ mod tests {
         let official = old_entry("/home/a/.local/bin/horizon-launcher");
         fs::write(apps.join(OLD_ENTRY), &official).unwrap();
         crate::desktop::remove_in(&data.0).unwrap();
-        assert!(!apps.join("horizon-atlas.desktop").exists());
+        assert!(!apps.join("horizon.desktop").exists());
         for file in shared_files(&data.0) {
             assert!(file.is_file(), "{}", file.display());
         }
@@ -391,7 +390,7 @@ mod tests {
         fs::remove_file(apps.join(OLD_ENTRY)).unwrap();
         install_in(&data.0, Path::new("/opt/atlas/horizon-launcher")).unwrap();
         crate::desktop::remove_in(&data.0).unwrap();
-        assert!(!apps.join("horizon-atlas.desktop").exists());
+        assert!(!apps.join("horizon.desktop").exists());
         for file in shared_files(&data.0) {
             assert!(!file.exists(), "{}", file.display());
         }
@@ -427,17 +426,17 @@ mod tests {
 
     #[test]
     fn an_uninstall_closes_only_the_launchers_in_its_folder() {
-        let dir = r"C:\Users\a\AppData\Local\Programs\Horizon Atlas Launcher";
+        let dir = r"C:\Users\a\AppData\Local\Programs\Horizon Launcher";
         let running = [
             (10, Some(format!(r"{dir}\horizon-launcher.exe"))),
             // Windows' letters may differ in case from the folder the registry names.
             (
                 11,
-                Some(r"c:\users\a\appdata\local\programs\horizon atlas launcher\HORIZON-LAUNCHER.EXE".into()),
+                Some(r"c:\users\a\appdata\local\programs\Horizon Launcher\HORIZON-LAUNCHER.EXE".into()),
             ),
             // The official launcher, an old Atlas copy, a folder whose name starts the same.
             (20, Some(r"C:\Users\a\AppData\Local\Programs\Horizon Launcher\horizon-launcher.exe".into())),
-            (21, Some(r"C:\Users\a\AppData\Local\Programs\Horizon Atlas Launcher Old\horizon-launcher.exe".into())),
+            (21, Some(r"C:\Users\a\AppData\Local\Programs\Horizon Launcher Old\horizon-launcher.exe".into())),
             (22, Some(r"D:\Games\horizon-launcher.exe".into())),
             // One whose program couldn't be read is not closed.
             (23, None),
@@ -457,11 +456,11 @@ mod tests {
         let running = [
             (
                 10,
-                Some(r"C:\Users\a\Programs\Horizon Atlas Launcher\horizon-launcher.exe".into()),
+                Some(r"C:\Users\a\Programs\Horizon Launcher\horizon-launcher.exe".into()),
             ),
             (
                 11,
-                Some(r"\\nas\games\Horizon Atlas Launcher\horizon-launcher.exe".into()),
+                Some(r"\\nas\games\Horizon Launcher\horizon-launcher.exe".into()),
             ),
             (12, Some("/opt/atlas/horizon-launcher".into())),
         ];

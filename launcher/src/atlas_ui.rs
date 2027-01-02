@@ -313,7 +313,7 @@ impl Launcher {
             }
             AtlasDialog::NoSignIn => (
                 tr("Microsoft account").to_string(),
-                tr("Horizon Atlas doesn't support Microsoft sign-in yet.").to_string(),
+                tr("Horizon doesn't support Microsoft sign-in yet.").to_string(),
                 vec![Answer::new(
                     "atlas-dialog-ok",
                     tr("Got it"),
@@ -323,8 +323,8 @@ impl Launcher {
             ),
             // Closing it any other way than "Don't show again" asks again at the next start.
             AtlasDialog::MoveToOwnInstall => (
-                tr("Horizon Atlas").to_string(),
-                tr("Horizon Atlas now installs on its own, beside the official launcher. To move it, download the new installer: its option removes this copy. Your worlds and settings stay where they are.")
+                tr("Horizon").to_string(),
+                tr("Horizon now installs on its own, beside the official launcher. To move it, download the new installer: its option removes this copy. Your worlds and settings stay where they are.")
                     .to_string(),
                 vec![
                     Answer::new(
@@ -498,7 +498,7 @@ pub(crate) mod tests {
     impl Scratch {
         pub(crate) fn new(name: &str) -> Self {
             let dir = std::env::temp_dir()
-                .join(format!("horizon-atlas-ui-{name}-{}", std::process::id()));
+                .join(format!("horizon-ui-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Self(dir)

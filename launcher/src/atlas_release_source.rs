@@ -17,9 +17,9 @@ pub const LATEST_VAR: &str = "ATLAS_RELEASES_LATEST";
 /// Replaces [`FILES`]: one https URL template with `{tag}` and `{file}`.
 pub const FILES_VAR: &str = "ATLAS_RELEASES_FILES";
 /// The newest release's files.
-pub const LATEST: &str = "https://github.com/nezbut/horizon-atlas/releases/latest/download/{file}";
+pub const LATEST: &str = "https://github.com/faraasaaay/horizon/releases/latest/download/{file}";
 /// A release's files.
-pub const FILES: &str = "https://github.com/nezbut/horizon-atlas/releases/download/{tag}/{file}";
+pub const FILES: &str = "https://github.com/faraasaaay/horizon/releases/download/{tag}/{file}";
 /// The file in which the newest release names its tag.
 pub const POINTER: &str = "atlas-release.json";
 /// The most [`POINTER`] may be.
